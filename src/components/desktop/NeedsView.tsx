@@ -7,15 +7,22 @@ import {
   Phone, 
   Clock, 
   Flame, 
-  Activity,
-  Waves,
-  Snowflake,
-  ShieldAlert,
+  Activity, 
+  ShieldAlert, 
   Plus, 
   CheckCircle2, 
-  Filter
+  Filter,
+  Info,
+  Layers,
+  AlertTriangle,
+  Scale,
+  FileText,
+  X,
+  ExternalLink
 } from 'lucide-react';
 import { NeedItem, NeedCategory, CrisisType, AppLanguage, CrisisScenario } from '../../types/crisis';
+import { INITIAL_NEED_REPORTS } from '../../data/mockBacResponsibilitiesData';
+import { calculateCoveragePercent } from '../../domain/models';
 
 interface NeedsViewProps {
   needs: NeedItem[];
@@ -39,6 +46,9 @@ export const NeedsView: React.FC<NeedsViewProps> = ({
   const [selectedCrisisType, setSelectedCrisisType] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  
+  // Selected need for BAC Inspection Modal (§2.1, §2.2)
+  const [inspectingNeed, setInspectingNeed] = useState<NeedItem | null>(null);
 
   const crisisTypes: { key: string; labelFr: string; labelAr: string }[] = [
     { key: 'all', labelFr: 'Tous les aléas', labelAr: 'كل الأزمات' },
@@ -90,12 +100,18 @@ export const NeedsView: React.FC<NeedsViewProps> = ({
       {/* Top Header & Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
-          <h2 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">
+              Registre Conforme BAC §2.2
+            </span>
+            <span className="text-xs text-slate-400">· Compteurs stricts (distribué/demandé)</span>
+          </div>
+          <h2 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2 mt-1">
             <ClipboardList className="w-5 h-5 text-teal-700" />
-            <span>{isArabic ? 'سجل الاحتياجات الميدانية والإغاثة' : 'Registre des Besoins d’Urgence Multi-Crises'}</span>
+            <span>{isArabic ? 'سجل الاحتياجات الميدانية والإغاثة' : 'Registre des Besoins d’Urgence & Compteurs BAC'}</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Recensement vérifié des détresses : séismes, feux, inondations, vagues de froid et crises humanitaires.
+            Évaluation explicable (Gravité · Déficit · Confiance). La couverture affichée découle strictement de la distribution réelle.
           </p>
         </div>
 
@@ -189,14 +205,28 @@ export const NeedsView: React.FC<NeedsViewProps> = ({
         ) : (
           filteredNeeds.map(item => {
             const isCritical = item.priority === 'critical';
-            const isPartial = item.coverageStatus === 'partial';
-            const isCovered = item.coverageStatus === 'covered';
             const crisisBadge = getCrisisBadge(item.crisisType || 'wildfire');
+
+            // Calcul strict de la couverture (§2.2): distributed / requested
+            const req = item.requested ?? 100;
+            const dist = item.distributed ?? (item.coverageStatus === 'covered' ? 100 : item.coverageStatus === 'partial' ? 40 : 0);
+            const coverageRate = calculateCoveragePercent(req, dist);
+            const unit = item.unit || 'unités';
+
+            const assessment = item.priorityAssessment || {
+              gravity: isCritical ? 5 : 3,
+              deficit: coverageRate === 0 ? 5 : coverageRate < 50 ? 4 : 2,
+              confidence: item.verifiedAt ? 5 : 2,
+              reasons: ['Évaluation par défaut'],
+              verifyUrgently: isCritical && !item.verifiedAt
+            };
 
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all p-5 flex flex-col justify-between space-y-4"
+                className={`bg-white rounded-3xl border ${
+                  assessment.verifyUrgently ? 'border-red-400 ring-2 ring-red-100' : 'border-slate-200'
+                } shadow-2xs hover:shadow-md hover:border-slate-300 transition-all p-5 flex flex-col justify-between space-y-4`}
               >
                 {/* Header row: Crisis Type Badge + Priority + Status */}
                 <div className="space-y-2">
@@ -206,22 +236,36 @@ export const NeedsView: React.FC<NeedsViewProps> = ({
                     </span>
 
                     <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                      isCovered
+                      coverageRate >= 100
                         ? 'bg-teal-50 text-teal-800 border-teal-200'
-                        : isPartial
+                        : coverageRate > 0
                         ? 'bg-amber-50 text-amber-800 border-amber-200'
                         : 'bg-red-50 text-red-800 border-red-200'
                     }`}>
-                      {isCovered ? 'Couvert (100%)' : isPartial ? 'Partiellement couvert' : 'Non couvert'}
+                      {coverageRate >= 100 ? 'Couvert (100%)' : coverageRate > 0 ? `Couvert à ${coverageRate}%` : 'Non couvert (0%)'}
                     </span>
                   </div>
 
+                  {/* Alerte Urgente Vital Non Vérifié (§2.2) */}
+                  {assessment.verifyUrgently && (
+                    <div className="bg-red-50 border border-red-200 rounded-xl p-2 flex items-center gap-2 text-[11px] text-red-800 font-bold">
+                      <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                      <span>⚠️ VITAL NON VÉRIFIÉ : Priorité inspection terrain requise (§2.2)</span>
+                    </div>
+                  )}
+
                   {/* Title & Location */}
                   <div>
-                    <div className="flex items-center gap-1.5 mb-1 text-[10px] font-bold uppercase tracking-wider">
-                      <span className={`w-2 h-2 rounded-full ${isCritical ? 'bg-red-600' : item.priority === 'high' ? 'bg-orange-500' : 'bg-amber-500'}`} />
-                      <span className={isCritical ? 'text-red-700' : item.priority === 'high' ? 'text-orange-700' : 'text-amber-700'}>
-                        {isCritical ? 'Urgence Critique' : item.priority === 'high' ? 'Priorité Haute' : 'Priorité Moyenne'}
+                    {/* Badge 3 axes explicables (§2.2) */}
+                    <div className="flex items-center gap-1.5 mb-1 text-[10px] font-bold">
+                      <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                        Gravité : <strong className="text-red-700">{assessment.gravity}/5</strong>
+                      </span>
+                      <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                        Déficit : <strong className="text-amber-700">{assessment.deficit}/5</strong>
+                      </span>
+                      <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                        Confiance : <strong className={assessment.confidence >= 4 ? 'text-teal-700' : 'text-slate-500'}>{assessment.confidence}/5</strong>
                       </span>
                     </div>
 
@@ -246,44 +290,208 @@ export const NeedsView: React.FC<NeedsViewProps> = ({
                   </p>
                 </div>
 
-                {/* Quantitative summary & Contacts */}
+                {/* Quantitative summary (§2.2 Compteurs stricts) */}
                 <div className="space-y-3 pt-3 border-t border-slate-100">
-                  <div className="bg-slate-50 p-3 rounded-2xl flex items-center justify-between text-xs">
-                    <div>
-                      <span className="text-[10px] text-slate-400 block font-medium">Quantité demandée :</span>
-                      <strong className="text-slate-900">{item.quantityNeeded}</strong>
+                  <div className="bg-slate-50 p-3 rounded-2xl space-y-2 text-xs">
+                    <div className="flex items-center justify-between font-bold">
+                      <span className="text-slate-600">Couverture réelle affichée :</span>
+                      <span className={`text-sm ${coverageRate > 0 ? 'text-teal-700' : 'text-red-600'}`}>
+                        {coverageRate}% ({dist} / {req} {unit})
+                      </span>
                     </div>
-                    <div className="text-right">
-                      <span className="text-[10px] text-slate-400 block font-medium">Acheminé :</span>
-                      <strong className="text-teal-700">{item.quantityCovered}</strong>
+
+                    {/* Progression bar */}
+                    <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden flex">
+                      <div 
+                        className="bg-teal-600 h-full transition-all" 
+                        style={{ width: `${coverageRate}%` }} 
+                        title={`Distribué : ${dist} ${unit}`}
+                      />
+                    </div>
+
+                    {/* Décomposition détaillée des compteurs (§2.2) */}
+                    <div className="grid grid-cols-3 gap-1 pt-1 text-[10px] text-slate-500 border-t border-slate-200">
+                      <div>
+                        <span className="block text-slate-400">Réservé (promesse) :</span>
+                        <span className="font-semibold text-slate-700">{item.reserved ?? 0} {unit}</span>
+                      </div>
+                      <div>
+                        <span className="block text-slate-400">En transit :</span>
+                        <span className="font-semibold text-slate-700">{item.inTransit ?? 0} {unit}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="block text-slate-400">Reste à livrer :</span>
+                        <span className="font-bold text-amber-700">{item.remaining ?? (req - dist)} {unit}</span>
+                      </div>
+                    </div>
+                    <div className="text-[9px] text-slate-400 italic">
+                      * Conforme BAC §2.2 : Promesse et transit sont sans effet sur la couverture affichée.
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-slate-400" />
-                      {item.contactPerson.split('(')[0]} · {item.phone}
+                    <span className="flex items-center gap-1 text-[11px]">
+                      <Phone className="w-3 h-3 text-slate-400" />
+                      {item.contactPerson.split('(')[0]}
                     </span>
-                    <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {item.timestamp}
-                    </span>
+                    <button
+                      onClick={() => setInspectingNeed(item)}
+                      className="text-[11px] font-bold text-teal-700 hover:text-teal-900 flex items-center gap-1 underline underline-offset-2"
+                    >
+                      <FileText className="w-3 h-3" />
+                      <span>Inspecter BAC</span>
+                    </button>
                   </div>
 
-                  {/* Pledge CTA button */}
-                  <button
-                    onClick={() => onOpenPledgeModal(item)}
-                    className="w-full py-2.5 bg-teal-700 hover:bg-teal-800 active:scale-98 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all"
-                  >
-                    <HeartHandshake className="w-4 h-4" />
-                    <span>{isArabic ? 'تقديم تبرع مطابق' : 'Proposer un don correspondant'}</span>
-                  </button>
+                  {/* Action buttons */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => onOpenPledgeModal(item)}
+                      className="flex-1 py-2.5 bg-teal-700 hover:bg-teal-800 active:scale-98 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                    >
+                      <HeartHandshake className="w-4 h-4" />
+                      <span>{isArabic ? 'تقديم تبرع مطابق' : 'Allouer don'}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {/* BAC Need Inspector Modal (§2.1 & §2.2) */}
+      {inspectingNeed && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <Scale className="w-5 h-5 text-teal-700" />
+                <h3 className="text-base font-extrabold text-slate-900">
+                  Fiche de Traçabilité & Responsabilités BAC (§2.1, §2.2)
+                </h3>
+              </div>
+              <button
+                onClick={() => setInspectingNeed(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Need overview */}
+            <div className="space-y-3">
+              <div>
+                <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">
+                  Besoin ref #{inspectingNeed.id}
+                </span>
+                <h4 className="text-lg font-black text-slate-900 mt-0.5">
+                  {inspectingNeed.title}
+                </h4>
+                <p className="text-xs text-slate-600 mt-1">
+                  {inspectingNeed.description}
+                </p>
+              </div>
+
+              {/* 3 Axes Details (§2.2) */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                <h5 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <Info className="w-4 h-4 text-teal-700" />
+                  <span>Évaluation Transparent à 3 Axes (§2.2)</span>
+                </h5>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <span className="text-[10px] text-slate-500 block uppercase font-bold">Gravité (Vie)</span>
+                    <span className="text-xl font-black text-red-600">
+                      {inspectingNeed.priorityAssessment?.gravity ?? 5}/5
+                    </span>
+                  </div>
+                  <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <span className="text-[10px] text-slate-500 block uppercase font-bold">Déficit (Manque)</span>
+                    <span className="text-xl font-black text-amber-600">
+                      {inspectingNeed.priorityAssessment?.deficit ?? 4}/5
+                    </span>
+                  </div>
+                  <div className="bg-white p-3 rounded-xl border border-slate-200">
+                    <span className="text-[10px] text-slate-500 block uppercase font-bold">Confiance Source</span>
+                    <span className="text-xl font-black text-teal-700">
+                      {inspectingNeed.priorityAssessment?.confidence ?? 4}/5
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1 pt-1">
+                  <span className="text-[11px] font-bold text-slate-700 block">Justification de la règle déterministe :</span>
+                  <ul className="text-xs text-slate-600 space-y-1 list-disc list-inside">
+                    {inspectingNeed.priorityAssessment?.reasons.map((r, idx) => (
+                      <li key={idx}>{r}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Signalements liés non destructifs (§2.1) */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
+                <h5 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <Layers className="w-4 h-4 text-purple-700" />
+                  <span>Signalements Originaux Associés (§2.1 Non Destructif)</span>
+                </h5>
+                <p className="text-[11px] text-slate-500">
+                  La déduplication regroupe les signalements pour faciliter l'action mais ne supprime jamais les déclarations initiales des secouristes ou citoyens.
+                </p>
+
+                <div className="space-y-2 pt-1">
+                  {INITIAL_NEED_REPORTS.filter(r => inspectingNeed.reportIds?.includes(r.id)).length === 0 ? (
+                    <div className="text-xs text-slate-500 italic p-2 bg-white rounded-xl border border-slate-200">
+                      Signalement direct de terrain enregistré via l'application de crise.
+                    </div>
+                  ) : (
+                    INITIAL_NEED_REPORTS.filter(r => inspectingNeed.reportIds?.includes(r.id)).map(report => (
+                      <div key={report.id} className="bg-white p-3 rounded-xl border border-slate-200 text-xs space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-800">{report.source}</span>
+                          <span className="text-[10px] bg-teal-50 text-teal-800 px-2 py-0.5 rounded font-bold">
+                            Indice confiance : {report.trust}/5
+                          </span>
+                        </div>
+                        <p className="text-slate-600 text-[11px]">{report.details}</p>
+                        <div className="text-[10px] text-slate-400">
+                          Observé : {new Date(report.observedAt).toLocaleString()} · Quantité déclarée : {report.quantity} {report.unit}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Invariant de compteurs stricts (§2.2) */}
+              <div className="bg-teal-50 border border-teal-200 p-3 rounded-2xl text-xs text-teal-900 space-y-1">
+                <div className="font-bold flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-teal-700" />
+                  <span>Vérification de l'Invariant §2.2 :</span>
+                </div>
+                <div>
+                  Demandé : <strong>{inspectingNeed.requested ?? 100} {inspectingNeed.unit || 'L'}</strong> · 
+                  Distribué : <strong>{inspectingNeed.distributed ?? 20} {inspectingNeed.unit || 'L'}</strong> · 
+                  Couverture : <strong>{calculateCoveragePercent(inspectingNeed.requested ?? 100, inspectingNeed.distributed ?? 20)}%</strong>.
+                </div>
+                <div className="text-[10px] text-teal-700">
+                  La promesse ({inspectingNeed.reserved ?? 0} {inspectingNeed.unit}) et le transit ({inspectingNeed.inTransit ?? 0} {inspectingNeed.unit}) restent distincts pour éviter toute sur-estimation prématurée de l'aide effective.
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                onClick={() => setInspectingNeed(null)}
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-colors"
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

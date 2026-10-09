@@ -44,9 +44,11 @@ import {
   BACNeed,
   BACDonation,
   BACHub,
-  TAXONOMY_MAP
+  TAXONOMY_MAP,
+  calculateCoveragePercent
 } from './domain/models';
 import { 
+  assessNeedPriority,
   computeNeedPriorityScore, 
   generateTrackingCode, 
   generateBeneficiaryHash,
@@ -119,32 +121,60 @@ export default function App() {
 
   // Run Rules Engine periodically or on data changes to generate proposals
   const refreshRules = () => {
-    const bacNeeds: BACNeed[] = needs.map(n => ({
-      id: n.id,
-      incidentId: n.crisisId || activeScenario.id,
-      type: TAXONOMY_MAP.toBACNeedType(n.category),
-      title: n.title,
-      titleAr: n.titleAr,
-      status: n.coverageStatus === 'covered' ? 'SATISFIED' : n.coverageStatus === 'partial' ? 'PARTIALLY_SATISFIED' : 'OPEN',
-      urgency: n.priority === 'critical' ? 5 : n.priority === 'high' ? 4 : 3,
-      priorityScore: computeNeedPriorityScore({
+    const bacNeeds: BACNeed[] = needs.map(n => {
+      const req = n.requested ?? 100;
+      const dist = n.distributed ?? (n.coverageStatus === 'covered' ? 100 : n.coverageStatus === 'partial' ? 40 : 0);
+      const assessment = n.priorityAssessment || assessNeedPriority({
+        category: TAXONOMY_MAP.toBACNeedType(n.category),
+        requested: req,
+        distributed: dist,
         urgency: n.priority === 'critical' ? 5 : n.priority === 'high' ? 4 : 3,
-        isEnclaved: n.isEnclaved
-      }),
-      quantityNeeded: n.quantityNeeded,
-      quantityNumeric: 100,
-      quantityCoveredNumeric: n.coverageStatus === 'covered' ? 100 : n.coverageStatus === 'partial' ? 40 : 0,
-      unit: 'lots',
-      location: n.location,
-      commune: n.commune,
-      wilayaCode: '18',
-      lat: n.lat,
-      lon: n.lng,
-      isEnclaved: n.isEnclaved,
-      beneficiaryHash: generateBeneficiaryHash(n.commune, 5),
-      householdSize: 5,
-      createdAt: n.timestamp
-    }));
+        isEnclaved: n.isEnclaved,
+        verifiedAt: n.verifiedAt
+      });
+
+      return {
+        id: n.id,
+        incidentId: n.crisisId || activeScenario.id,
+        type: TAXONOMY_MAP.toBACNeedType(n.category),
+        title: n.title,
+        titleAr: n.titleAr,
+        status: n.coverageStatus === 'covered' ? 'SATISFIED' : n.coverageStatus === 'partial' ? 'PARTIALLY' : 'OPEN',
+        urgency: n.priority === 'critical' ? 5 : n.priority === 'high' ? 4 : 3,
+        priorityAssessment: assessment,
+        priorityScore: computeNeedPriorityScore({
+          urgency: n.priority === 'critical' ? 5 : n.priority === 'high' ? 4 : 3,
+          isEnclaved: n.isEnclaved,
+          requested: req,
+          distributed: dist,
+          verifiedAt: n.verifiedAt
+        }),
+        requested: req,
+        reserved: n.reserved ?? 0,
+        inTransit: n.inTransit ?? 0,
+        distributed: dist,
+        remaining: n.remaining ?? Math.max(0, req - dist),
+        unit: n.unit || 'L',
+        reportIds: n.reportIds || [],
+        reportedAt: n.reportedAt || n.timestamp,
+        verifiedAt: n.verifiedAt,
+        updatedAt: n.updatedAt || n.timestamp,
+        reviewDueAt: n.reviewDueAt || new Date().toISOString(),
+        expiresAt: n.expiresAt || new Date().toISOString(),
+        quantityNeeded: n.quantityNeeded,
+        quantityNumeric: req,
+        quantityCoveredNumeric: dist,
+        location: n.location,
+        commune: n.commune,
+        wilayaCode: '18',
+        lat: n.lat,
+        lon: n.lng,
+        isEnclaved: n.isEnclaved,
+        beneficiaryHash: generateBeneficiaryHash(n.commune, 5),
+        householdSize: 5,
+        createdAt: n.timestamp
+      };
+    });
 
     const bacDonations: BACDonation[] = donations.map(d => ({
       id: d.id,
@@ -273,23 +303,58 @@ export default function App() {
         const itemB = prev.find(n => n.id === idB);
         if (!itemA || !itemB) return prev;
 
+        // Non-destructif (§2.1) : les signalements bruts d'origine sont consolidés sans suppression
+        const consolidatedReports = Array.from(new Set([...(itemA.reportIds || []), ...(itemB.reportIds || [])]));
         const merged: NeedItem = {
           ...itemA,
-          title: `${itemA.title} (Fusionné avec alerte voisine)`,
-          quantityNeeded: `${itemA.quantityNeeded} + lot complémentaire`,
-          description: `${itemA.description} | Consolidé avec signalement de ${itemB.location}`
+          title: `${itemA.title} (Consolidé avec ${itemB.location})`,
+          reportIds: consolidatedReports,
+          description: `${itemA.description} | Consolidation non-destructive (§2.1) du signalement ${itemB.id} (${itemB.location})`
         };
 
-        return prev.filter(n => n.id !== idB).map(n => n.id === idA ? merged : n);
+        // On conserve itemB avec statut consolidé/relié au lieu de l'effacer
+        return prev.map(n => {
+          if (n.id === idA) return merged;
+          if (n.id === idB) return { ...n, coverageStatus: 'covered', description: `[Consolidé non-destructif vers ${idA}] ${n.description}` };
+          return n;
+        });
       });
 
       globalAuditTrail.append(
-        'PROPOSAL_DEDUPLICATION_MERGED',
+        'PROPOSAL_DEDUPLICATION_CONSOLIDATED_NON_DESTRUCTIVE',
         proposal.id,
         userRole.toUpperCase(),
-        `Fusion de doublons exécutée pour ${idA} et ${idB}`
+        `Consolidation non-destructive (§2.1) exécutée pour ${idA} et ${idB}`
       );
-      showToast(`Signalements fusionnés sans redondance.`);
+      showToast(`Signalements consolidés sans perte de données d'origine (§2.1).`);
+    }
+    else if (proposal.type === 'VERIFY_NEED_URGENT' && proposal.payload.needId) {
+      const targetId = proposal.payload.needId;
+      setNeeds(prev => prev.map(n => {
+        if (n.id === targetId) {
+          const updatedAssessment = n.priorityAssessment ? {
+            ...n.priorityAssessment,
+            confidence: 5 as const,
+            verifyUrgently: false,
+            reasons: [...n.priorityAssessment.reasons, 'Vérification de terrain confirmée par coordination humaine']
+          } : undefined;
+
+          return {
+            ...n,
+            verifiedAt: new Date().toISOString(),
+            priorityAssessment: updatedAssessment
+          };
+        }
+        return n;
+      }));
+
+      globalAuditTrail.append(
+        'NEED_VERIFIED_HUMAN_IN_THE_LOOP',
+        targetId,
+        userRole.toUpperCase(),
+        `Vérification formelle terrain confirmée pour le besoin ${targetId}`
+      );
+      showToast(`Besoin vérifié et validé sur le terrain.`);
     }
     else if (proposal.type === 'HUB_REROUTE' && proposal.payload.hubId) {
       setHubs(prev => prev.map(h => {

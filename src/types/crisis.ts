@@ -41,6 +41,26 @@ export interface NeedItem {
   phone: string;
   timestamp: string;
   description: string;
+  // BAC responsibilities.md §2.2 strict counters & explanation
+  requested?: number;
+  reserved?: number;
+  inTransit?: number;
+  distributed?: number;
+  remaining?: number;
+  unit?: string;
+  reportedAt?: string;
+  verifiedAt?: string;
+  updatedAt?: string;
+  reviewDueAt?: string;
+  expiresAt?: string;
+  reportIds?: string[];
+  priorityAssessment?: {
+    gravity: 1 | 2 | 3 | 4 | 5;
+    deficit: 1 | 2 | 3 | 4 | 5;
+    confidence: 1 | 2 | 3 | 4 | 5;
+    reasons: string[];
+    verifyUrgently: boolean;
+  };
 }
 
 export type DonationStatus = 'intent' | 'hub_received' | 'in_transit' | 'distributed';

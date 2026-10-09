@@ -128,6 +128,93 @@ export const CRISIS_SCENARIOS: CrisisScenario[] = [
 export const INITIAL_NEEDS: NeedItem[] = [
   // Wildfire needs
   {
+    id: 'need-test-water',
+    crisisType: 'wildfire',
+    title: 'Citerne Eau Potable 1000L (Test BAC §2.2)',
+    titleAr: 'صهريج مياه صالحة للشرب 1000 لتر (اختبار المسؤوليات)',
+    category: 'water',
+    priority: 'critical',
+    location: 'Douar Beni Foughal (Hauteurs)',
+    commune: 'Texenna',
+    lat: 36.6982,
+    lng: 5.7712,
+    isEnclaved: true,
+    quantityNeeded: '1000 L',
+    quantityCovered: '200 L',
+    coverageStatus: 'partial',
+    contactPerson: 'Mourad Cheriet (Comité de village)',
+    phone: '0661 88 43 12',
+    timestamp: 'Il y a 32 min',
+    description: 'Cas de validation §2.2 : 1000L demandés, 300L réservés (promesse), 200L en transit, 200L distribués. Couverture affichée = strictement 20% (promesse et transit sans effet sur la couverture).',
+    // Compteurs BAC stricts
+    requested: 1000,
+    reserved: 300,
+    inTransit: 200,
+    distributed: 200,
+    remaining: 800,
+    unit: 'L',
+    reportedAt: '2026-10-09T08:15:00Z',
+    verifiedAt: '2026-10-09T08:45:00Z',
+    updatedAt: '2026-10-09T09:10:00Z',
+    reviewDueAt: '2026-10-09T14:00:00Z',
+    expiresAt: '2026-10-10T18:00:00Z',
+    reportIds: ['rep-002', 'rep-003'],
+    priorityAssessment: {
+      gravity: 5,
+      deficit: 4,
+      confidence: 5,
+      reasons: [
+        'Accès eau potable vital pour survie (gravité 5/5)',
+        'Déficit sévère : 80% restant à acheminer (800L restants)',
+        'Source certifiée Protection Civile + Relais Citoyen (confiance 5/5)'
+      ],
+      verifyUrgently: false
+    }
+  },
+  {
+    id: 'need-unverified-vital',
+    crisisType: 'wildfire',
+    title: 'Poches sang O- & solutés perfusion (Vital Non Vérifié)',
+    titleAr: 'أكياس دم ومحاليل وريدية (حالة حيوية غير مؤكدة)',
+    category: 'medical',
+    priority: 'critical',
+    location: 'Poste Avancé Bordj Thar',
+    commune: 'Bordj Thar',
+    lat: 36.7088,
+    lng: 5.7410,
+    isEnclaved: true,
+    quantityNeeded: '40 poches',
+    quantityCovered: '0 poche',
+    coverageStatus: 'uncovered',
+    contactPerson: 'Appel citoyen anonyme radio',
+    phone: '0555 12 34 56',
+    timestamp: 'Il y a 10 min',
+    description: 'Règle §2.2 : Besoin vital (médical d’urgence) sans vérification formelle terrain => verifyUrgently=true déclenché, interdiction de déclasser silencieusement.',
+    requested: 40,
+    reserved: 0,
+    inTransit: 0,
+    distributed: 0,
+    remaining: 40,
+    unit: 'poches',
+    reportedAt: '2026-10-09T09:47:00Z',
+    verifiedAt: undefined, // NON vérifié !
+    updatedAt: '2026-10-09T09:47:00Z',
+    reviewDueAt: '2026-10-09T10:15:00Z',
+    expiresAt: '2026-10-09T14:00:00Z',
+    reportIds: ['rep-004'],
+    priorityAssessment: {
+      gravity: 5,
+      deficit: 5,
+      confidence: 2,
+      reasons: [
+        'Médical vital grand danger : polytraumatisés',
+        'Déficit total : 0% distribué',
+        '⚠️ ALERTE VITALE NON VÉRIFIÉE : Vérification terrain requise en urgence absolue (pas de déclassement)'
+      ],
+      verifyUrgently: true
+    }
+  },
+  {
     id: 'need-1',
     crisisType: 'wildfire',
     title: 'Pansements Biafine, compresses stériles & sérum physio',
@@ -145,7 +232,30 @@ export const INITIAL_NEEDS: NeedItem[] = [
     contactPerson: 'Dr. Amine Boumaza (Poste avancé)',
     phone: '0550 24 11 89',
     timestamp: 'Il y a 14 min',
-    description: 'Secours locaux débordés suite aux départs de feu en lisière de forêt. Plusieurs civils et secouristes avec brûlures 1er et 2nd degré.'
+    description: 'Secours locaux débordés suite aux départs de feu en lisière de forêt. Plusieurs civils et secouristes avec brûlures 1er et 2nd degré.',
+    requested: 60,
+    reserved: 25,
+    inTransit: 0,
+    distributed: 15,
+    remaining: 45,
+    unit: 'kits',
+    reportedAt: '2026-10-09T08:45:00Z',
+    verifiedAt: '2026-10-09T08:50:00Z',
+    updatedAt: '2026-10-09T09:05:00Z',
+    reviewDueAt: '2026-10-09T12:00:00Z',
+    expiresAt: '2026-10-10T12:00:00Z',
+    reportIds: ['rep-001'],
+    priorityAssessment: {
+      gravity: 5,
+      deficit: 4,
+      confidence: 5,
+      reasons: [
+        'Médical grand brûlés urgence vitale (gravité 5/5)',
+        'Déficit 75% : 45 kits restants à acheminer',
+        'Source vérifiée par Dr. Boumaza sur place (confiance 5/5)'
+      ],
+      verifyUrgently: false
+    }
   },
   {
     id: 'need-2',
