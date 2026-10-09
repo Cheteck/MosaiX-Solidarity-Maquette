@@ -257,3 +257,128 @@ export const INITIAL_ALLOCATIONS: NeedAllocation[] = [
     idempotencyKey: 'idem-alloc-water-300l-test'
   }
 ];
+
+export const INITIAL_VOLUNTEER_TEAMS = [
+  {
+    id: 'team-01',
+    name: 'Équipe 4x4 Secours Montagne (Babors)',
+    nameAr: 'فريق التدخل الجبلي للمرتفعات',
+    leadVolunteerRefOpaque: 'VOL-8491-DZ',
+    members: [
+      { volunteerRefOpaque: 'VOL-8491-DZ', role: 'Chef de détachement & Conducteur 4x4', lastConfirmedAt: '2026-10-09T08:00:00Z' },
+      { volunteerRefOpaque: 'VOL-3290-DZ', role: 'Infirmière de triage d’urgence', lastConfirmedAt: '2026-10-09T08:30:00Z' }
+    ],
+    collectiveSkills: ['CONDUITE_4X4', 'PREMIERS_SECOURS', 'TRIAGE_MEDICAL', 'RADIO_VHF'],
+    capacitySummary: '1 Véhicule 4x4 tout-terrain équipé treuil, 2 brancards pliants, 400 kg charge utile',
+    vehicleInfo: 'Toyota Land Cruiser HZJ78',
+    isAvailable: true,
+    lastConfirmedAt: '2026-10-09T08:30:00Z'
+  },
+  {
+    id: 'team-02',
+    name: 'Brigade Logistique & Manutention Portuaire',
+    nameAr: 'فرقة الدعم اللوجستي للميناء',
+    leadVolunteerRefOpaque: 'VOL-5521-DZ',
+    members: [
+      { volunteerRefOpaque: 'VOL-5521-DZ', role: 'Chauffeur Poids Lourd (En repos)', lastConfirmedAt: '2026-10-09T06:00:00Z' },
+      { volunteerRefOpaque: 'VOL-9944-DZ', role: 'Opérateur déchargement palettes', lastConfirmedAt: '2026-10-09T07:45:00Z' }
+    ],
+    collectiveSkills: ['PERMIS_POIDS_LOURD', 'GESTION_ENTREPOT', 'DISTRIBUTION_VIVRES'],
+    capacitySummary: 'Camion bâché 12T + chariot élévateur manuel',
+    vehicleInfo: 'Renault Kerax 380',
+    isAvailable: false, // En attente fin de repos physiologique
+    lastConfirmedAt: '2026-10-09T07:45:00Z'
+  }
+];
+
+export const INITIAL_VOLUNTEER_DEBRIEFS = [
+  {
+    id: 'deb-01',
+    missionId: 'miss-convoy-01',
+    volunteerRefOpaque: 'VOL-8491-DZ',
+    equipmentReturned: true,
+    physicalStatus: 'FIT' as const,
+    hoursContributed: 4.5,
+    observations: 'Convoi mené sans encombre. Piste de Tamesguida praticable en 4x4 malgré chutes de branchages. Accueil chaleureux du comité de village.',
+    completedAt: '2026-10-09T09:20:00Z'
+  }
+];
+
+export const INITIAL_HXL_ROWS = [
+  {
+    crisisName: 'Feux de forêts Jijel 2026',
+    wilayaCode: 'DZ-18',
+    communeName: 'Texenna',
+    sectorCluster: '#water_sanitation',
+    needItem: 'Eau potable d’urgence',
+    unit: 'L',
+    quantityNeeded: 1000,
+    quantityDistributed: 200,
+    coveragePct: 20,
+    statusCode: 'PARTIALLY_SATISFIED',
+    dateReported: '2026-10-09',
+    coordinatingOrg: 'Solidarity MosaiX BAC / CRA / Protection Civile'
+  },
+  {
+    crisisName: 'Feux de forêts Jijel 2026',
+    wilayaCode: 'DZ-18',
+    communeName: 'Texenna',
+    sectorCluster: '#health_emergency',
+    needItem: 'Kits pansements brûlures Biafine',
+    unit: 'kits',
+    quantityNeeded: 60,
+    quantityDistributed: 15,
+    coveragePct: 25,
+    statusCode: 'PARTIALLY_SATISFIED',
+    dateReported: '2026-10-09',
+    coordinatingOrg: 'Solidarity MosaiX BAC / CHU Jijel'
+  },
+  {
+    crisisName: 'Feux de forêts Jijel 2026',
+    wilayaCode: 'DZ-18',
+    communeName: 'Taher',
+    sectorCluster: '#food_security',
+    needItem: 'Fourrage sec bétail évacué',
+    unit: 'bottes',
+    quantityNeeded: 180,
+    quantityDistributed: 0,
+    coveragePct: 0,
+    statusCode: 'OPEN',
+    dateReported: '2026-10-09',
+    coordinatingOrg: 'Solidarity MosaiX BAC / DSA Wilaya 18'
+  },
+  {
+    crisisName: 'Séisme Nord Tellien',
+    wilayaCode: 'DZ-43',
+    communeName: 'Mila Centre',
+    sectorCluster: '#emergency_shelter',
+    needItem: 'Tentes familiales 6 places',
+    unit: 'tentes',
+    quantityNeeded: 120,
+    quantityDistributed: 20,
+    coveragePct: 17,
+    statusCode: 'PARTIALLY_SATISFIED',
+    dateReported: '2026-10-09',
+    coordinatingOrg: 'Solidarity MosaiX BAC / DPC Mila'
+  }
+];
+
+export const INITIAL_MOSAIX_CAPABILITIES = [
+  { name: 'solidarity.incident.create', description: 'Enregistrer un signalement brut ou incident qualifié', layer: 'L7' as const, category: 'INCIDENTS' as const, requiredRole: 'reporter', isSensitive: false, idempotent: true },
+  { name: 'solidarity.incident.qualify', description: 'Qualifier et confirmer la véracité d’un incident', layer: 'L7' as const, category: 'INCIDENTS' as const, requiredRole: 'coordinator', isSensitive: true, idempotent: true },
+  { name: 'solidarity.need.create', description: 'Enregistrer un besoin opérationnel consolidé', layer: 'L7' as const, category: 'NEEDS' as const, requiredRole: 'coordinator', isSensitive: false, idempotent: true },
+  { name: 'solidarity.need.verify', description: 'Tracer une vérification de terrain (NeedAssessment)', layer: 'L7' as const, category: 'NEEDS' as const, requiredRole: 'coordinator', isSensitive: true, idempotent: true },
+  { name: 'solidarity.need.prioritize', description: 'Lecture ordonnée selon gravité, déficit et confiance (§2.2)', layer: 'L7' as const, category: 'NEEDS' as const, requiredRole: 'all', isSensitive: false, idempotent: true },
+  { name: 'solidarity.need.close', description: 'Clôture documentée avec motif légitime traçable', layer: 'L7' as const, category: 'NEEDS' as const, requiredRole: 'coordinator', isSensitive: true, idempotent: true },
+  { name: 'solidarity.donation.create', description: 'Enregistrer une offre de contribution (ResourceOffer)', layer: 'L7' as const, category: 'STOCKS' as const, requiredRole: 'donor', isSensitive: false, idempotent: true },
+  { name: 'solidarity.stock.move', description: 'Mouvement physique et réservation entre hubs (idempotent)', layer: 'L7' as const, category: 'STOCKS' as const, requiredRole: 'hub_manager', isSensitive: true, idempotent: true },
+  { name: 'solidarity.allocation.confirm', description: 'Affectation confirmée bloquant le stock disponible', layer: 'L7' as const, category: 'STOCKS' as const, requiredRole: 'coordinator', isSensitive: true, idempotent: true },
+  { name: 'solidarity.mission.create', description: 'Planifier une mission de convoi ou distribution', layer: 'L7' as const, category: 'MISSIONS' as const, requiredRole: 'coordinator', isSensitive: false, idempotent: true },
+  { name: 'solidarity.mission.checkin.record', description: 'Pointage discret départ/étapes/arrivée sans GPS continu', layer: 'L7' as const, category: 'MISSIONS' as const, requiredRole: 'volunteer', isSensitive: false, idempotent: true },
+  { name: 'solidarity.volunteer.register', description: 'Référencement sous identifiant opaque (Citadelle/Spaces)', layer: 'L7' as const, category: 'VOLUNTEERS' as const, requiredRole: 'all', isSensitive: false, idempotent: true },
+  { name: 'solidarity.volunteer.matching.propose', description: 'Proposition matching 2 étapes (éliminatoire + score)', layer: 'L7' as const, category: 'VOLUNTEERS' as const, requiredRole: 'coordinator', isSensitive: false, idempotent: true },
+  { name: 'solidarity.volunteer.incident.report', description: 'Signaler un incident opérationnel (accès restreint §7.4)', layer: 'L7' as const, category: 'VOLUNTEERS' as const, requiredRole: 'volunteer', isSensitive: true, idempotent: true },
+  { name: 'solidarity.distribution.confirm', description: 'Confirmation proportionnée (seule réduisant le besoin)', layer: 'L7' as const, category: 'DISTRIBUTIONS' as const, requiredRole: 'volunteer', isSensitive: true, idempotent: true },
+  { name: 'solidarity.report.export', description: 'Export conforme OCHA et balisé HXL sans données privées', layer: 'L7' as const, category: 'REPORTS' as const, requiredRole: 'coordinator', isSensitive: false, idempotent: true }
+];
+

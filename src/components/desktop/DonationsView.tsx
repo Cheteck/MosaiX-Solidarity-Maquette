@@ -86,6 +86,24 @@ export const DonationsView: React.FC<DonationsViewProps> = ({
         </button>
       </div>
 
+      {/* Payments Boundary & Resource Cycle Banner (§2.3 & §7.2) */}
+      <div className="bg-slate-900 text-white p-4 rounded-3xl shadow-xs text-xs space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-teal-400" />
+            <h4 className="font-extrabold text-teal-300 uppercase tracking-wider text-[11px]">
+              Frontière MosaiX Payments (ADR-0016 & §7.2) & Cycle de Ressource (§2.3)
+            </h4>
+          </div>
+          <span className="text-[10px] bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300 font-mono">
+            ResourceOffer ≠ ResourceStock ≠ NeedAllocation ≠ Distribution
+          </span>
+        </div>
+        <p className="text-slate-300 leading-relaxed text-xs">
+          « Solidarity gère la logistique et les dons en nature. Les dons financiers restent sous la responsabilité stricte de l’application Payments. Solidarity peut enregistrer une intention ou une référence métier, mais ne traite aucun paiement et ne marque jamais un don financier réussi sur la seule déclaration du contributeur. Aucun compteur de couverture ne prend en compte une offre non confirmée (§2.3). »
+        </p>
+      </div>
+
       {/* 4-Step Humanitarian Chain Strip */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-2xs space-y-3">
         <div className="flex items-center justify-between text-xs">

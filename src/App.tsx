@@ -71,6 +71,8 @@ import { MissionsView } from './components/desktop/MissionsView';
 import { SettingsView } from './components/desktop/SettingsView';
 import { AutomationsView } from './components/desktop/AutomationsView';
 import { NationalOverviewView } from './components/desktop/NationalOverviewView';
+import { VolunteersView } from './components/desktop/VolunteersView';
+import { HXLReportsView } from './components/desktop/HXLReportsView';
 
 import { NeedPledgeModal } from './components/NeedPledgeModal';
 import { ReportNeedModal } from './components/ReportNeedModal';
@@ -783,6 +785,18 @@ export default function App() {
               setIsDeliveryModalOpen(true);
             }}
             onToggleChecklistItem={handleToggleChecklistItem}
+          />
+        )}
+
+        {activeTab === 'volunteers' && (
+          <VolunteersView
+            language={language}
+          />
+        )}
+
+        {activeTab === 'reports_ocha' && (
+          <HXLReportsView
+            language={language}
           />
         )}
 

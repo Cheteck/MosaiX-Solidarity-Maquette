@@ -489,3 +489,79 @@ export interface BACMission {
   };
   auditHash: string;
 }
+
+/**
+ * 4. Équipes Opérationnelles (§2.6)
+ * Équipes réutilisables mais ne valant jamais disponibilité permanente.
+ */
+export interface VolunteerTeam {
+  id: string;
+  name: string;
+  nameAr?: string;
+  leadVolunteerRefOpaque: string;
+  members: Array<{ volunteerRefOpaque: string; role: string; lastConfirmedAt: string }>;
+  collectiveSkills: string[];
+  capacitySummary: string;
+  vehicleInfo?: string;
+  isAvailable: boolean;
+  lastConfirmedAt: string;
+}
+
+export interface VolunteerDebrief {
+  id: string;
+  missionId: string;
+  volunteerRefOpaque: string;
+  equipmentReturned: boolean;
+  physicalStatus: 'FIT' | 'TIRED' | 'NEEDS_SUPPORT';
+  hoursContributed: number;
+  observations: string;
+  completedAt: string;
+}
+
+/**
+ * Traçabilité des Évaluations de Besoins & Dérogations Humaines (§2.2)
+ */
+export interface NeedAssessment {
+  id: string;
+  needId: string;
+  assessorActor: string;
+  gravity: 1 | 2 | 3 | 4 | 5;
+  deficit: 1 | 2 | 3 | 4 | 5;
+  confidence: 1 | 2 | 3 | 4 | 5;
+  reasons: string[];
+  humanOverrideJustification?: string;
+  decision: 'QUALIFIED' | 'REJECTED' | 'REQUEST_FIELD_CHECK' | 'ESCALATED';
+  evaluatedAt: string;
+}
+
+/**
+ * Interopérabilité OCHA & Balisage HXL (§2.11)
+ */
+export interface HXLExportRow {
+  crisisName: string;        // #crisis+name
+  wilayaCode: string;        // #adm1+code
+  communeName: string;       // #adm2+name
+  sectorCluster: string;     // #sector+cluster
+  needItem: string;          // #item+name
+  unit: string;              // #unit
+  quantityNeeded: number;    // #indicator+num+needed
+  quantityDistributed: number; // #indicator+num+distributed
+  coveragePct: number;       // #indicator+pct+coverage
+  statusCode: string;        // #status+code
+  dateReported: string;      // #date+reported
+  coordinatingOrg: string;   // #org+coordination
+}
+
+/**
+ * Spécification des Capabilities MosaiX Layer 7 (§3, §4)
+ */
+export interface MosaiXCapability {
+  name: string;
+  description: string;
+  layer: 'L7';
+  category: 'INCIDENTS' | 'NEEDS' | 'STOCKS' | 'MISSIONS' | 'VOLUNTEERS' | 'DISTRIBUTIONS' | 'REPORTS';
+  requiredRole: string;
+  isSensitive: boolean;
+  idempotent: boolean;
+}
+

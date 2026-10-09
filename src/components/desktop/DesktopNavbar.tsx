@@ -25,6 +25,8 @@ export type NavTabType =
   | 'donations' 
   | 'hubs' 
   | 'missions' 
+  | 'volunteers'
+  | 'reports_ocha'
   | 'automations' 
   | 'settings';
 
@@ -81,7 +83,9 @@ export const DesktopNavbar: React.FC<DesktopNavbarProps> = ({
     { id: 'donations' as const, labelFr: 'Dons', labelAr: 'التبرعات', badge: badgeCounts.inTransitDonations },
     { id: 'hubs' as const, labelFr: 'Hubs', labelAr: 'المستودعات', badge: null },
     { id: 'missions' as const, labelFr: 'Convois', labelAr: 'قوافل الإغاثة', badge: badgeCounts.activeMissions },
-    { id: 'automations' as const, labelFr: 'Automatisations', labelAr: 'الأتمتة والذكاء', badge: badgeCounts.pendingProposals, isAi: true },
+    { id: 'volunteers' as const, labelFr: 'Bénévoles (§2.6)', labelAr: 'المتطوعون', badge: null },
+    { id: 'reports_ocha' as const, labelFr: 'OCHA / HXL', labelAr: 'تقارير أوتشا', badge: null },
+    { id: 'automations' as const, labelFr: 'Garanties & Règles', labelAr: 'الأتمتة والضمانات', badge: badgeCounts.pendingProposals, isAi: true },
     { id: 'settings' as const, labelFr: 'Paramètres', labelAr: 'الإعدادات', badge: null },
   ];
 

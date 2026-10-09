@@ -33,7 +33,8 @@ import {
 import { 
   INITIAL_RESOURCE_STOCKS, 
   INITIAL_VOLUNTEERS, 
-  INITIAL_NEED_REPORTS 
+  INITIAL_NEED_REPORTS,
+  INITIAL_MOSAIX_CAPABILITIES 
 } from '../../data/mockBacResponsibilitiesData';
 import { globalOfflineQueue, OfflineAction } from '../../domain/offlineQueue';
 
@@ -57,7 +58,7 @@ export const AutomationsView: React.FC<AutomationsViewProps> = ({
   onOpenCopilotForNeed
 }) => {
   const pendingProposals = proposals.filter(p => p.status === 'PENDING');
-  const [activeTab, setActiveTab] = useState<'proposals' | 'audit' | 'responsibilities'>('proposals');
+  const [activeTab, setActiveTab] = useState<'proposals' | 'audit' | 'responsibilities' | 'architecture'>('proposals');
 
   // Interactive BAC Test States (§2, §7, §8, §10)
   const [testRequested, setTestRequested] = useState<number>(1000);
@@ -201,6 +202,18 @@ export const AutomationsView: React.FC<AutomationsViewProps> = ({
         >
           <ShieldCheck className={`w-3.5 h-3.5 ${isChainValid ? 'text-teal-400' : 'text-red-400'}`} />
           <span>Registre Immuable Merkle ({auditBlocks.length} blocs)</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('architecture')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'architecture'
+              ? 'bg-slate-900 text-white shadow-xs'
+              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <Layers className="w-3.5 h-3.5 text-teal-400" />
+          <span>Architecture MosaiX Layer 7 (§3, §4, §5)</span>
         </button>
       </div>
 
@@ -597,53 +610,94 @@ export const AutomationsView: React.FC<AutomationsViewProps> = ({
         </div>
       )}
 
-      {/* View 3: Merkle Audit Trail */}
-      {activeTab === 'audit' && (
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-teal-700" />
-                <span>Chaîne Cryptographique d'Audit (Merkle Audit Trail)</span>
-              </h3>
-              <p className="text-xs text-slate-500">
-                Chaque décision, validation ou mouvement de don est horodaté et haché dans un registre inviolable.
-              </p>
+      {/* View 4: MosaiX Layer 7 Architecture & Capabilities (§3, §4, §5) */}
+      {activeTab === 'architecture' && (
+        <div className="space-y-6">
+          {/* Header Card */}
+          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">
+                  MosaiX Layer 7 Application BAC
+                </span>
+                <h3 className="text-base font-black text-slate-900 mt-1 flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-teal-700" />
+                  <span>Manifeste Architectural & Capabilities `@apps/solidarity`</span>
+                </h3>
+              </div>
+              <span className="text-xs font-mono font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-xl">
+                mosaix.json v1.0.0
+              </span>
             </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Solidarity s'exécute sur <strong>RuntimeKernel</strong> dans un conteneur enfant isolé par tenant. Il communique exclusivement via <strong>capabilities</strong> versionnées et <strong>événements métier</strong> validés par schéma. Les règles relatives à l'allocation, aux stocks, aux missions et aux distributions sont strictement indépendantes des frameworks et de la persistance (§3).
+            </p>
 
-            <div className={`px-3 py-1 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${
-              isChainValid
-                ? 'bg-teal-50 text-teal-800 border-teal-200'
-                : 'bg-red-50 text-red-800 border-red-200'
-            }`}>
-              <ShieldCheck className="w-4 h-4" />
-              <span>{isChainValid ? 'Intégrité de Chaîne Vérifiée (100%)' : 'Rupture d’Intégrité Détectée'}</span>
+            {/* Ports & Adapters Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
+                <span className="font-bold text-slate-900 block text-[11px]">DatabasePort</span>
+                <p className="text-slate-500 text-[11px]">Prioritaire pour la persistance métier durable. Écritures critiques transactionnelles.</p>
+              </div>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
+                <span className="font-bold text-slate-900 block text-[11px]">Citadelle / Spaces Port</span>
+                <p className="text-slate-500 text-[11px]">Identifiants opaques. Aucune duplication de pièces d'identité ou données privées (§7.3).</p>
+              </div>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
+                <span className="font-bold text-slate-900 block text-[11px]">Payments Boundary Port</span>
+                <p className="text-slate-500 text-[11px]">Solidarity ne traite aucun paiement direct. Référence opaque réconciliée (§7.2).</p>
+              </div>
             </div>
           </div>
 
-          <div className="space-y-2.5 max-h-[460px] overflow-y-auto custom-scrollbar">
-            {auditBlocks.slice().reverse().map(block => (
-              <div
-                key={block.index}
-                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5 font-mono"
-              >
-                <div className="flex items-center justify-between text-[11px] text-slate-500 font-sans">
-                  <span className="font-bold text-slate-800">
-                    Bloc #{block.index} · <span className="text-teal-700">{block.action}</span>
-                  </span>
-                  <span>{new Date(block.timestamp).toLocaleTimeString()} · Acteur : {block.actor}</span>
-                </div>
+          {/* Capabilities Catalog Table */}
+          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-teal-700" />
+                <span>Registre des Capabilities Fournies ({INITIAL_MOSAIX_CAPABILITIES.length})</span>
+              </h3>
+              <span className="text-xs text-slate-400">Section 4 — Spécifications Fonctionnelles</span>
+            </div>
 
-                <p className="font-sans text-xs text-slate-700">
-                  {block.dataSummary}
-                </p>
-
-                <div className="pt-1 border-t border-slate-200/60 flex items-center justify-between text-[10px] text-slate-400 truncate">
-                  <span className="truncate">Prev: {block.prevHash.slice(0, 20)}...</span>
-                  <span className="truncate text-teal-700 font-bold ml-2">Hash: {block.hash.slice(0, 24)}...</span>
-                </div>
-              </div>
-            ))}
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                    <th className="p-2.5">Capability MosaiX</th>
+                    <th className="p-2.5">Catégorie</th>
+                    <th className="p-2.5">Description Métier</th>
+                    <th className="p-2.5">Rôle Requis</th>
+                    <th className="p-2.5 text-center">Idempotent</th>
+                    <th className="p-2.5 text-center">Sensible</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                  {INITIAL_MOSAIX_CAPABILITIES.map((cap, idx) => (
+                    <tr key={idx} className="hover:bg-slate-50">
+                      <td className="p-2.5 font-bold text-teal-900">{cap.name}</td>
+                      <td className="p-2.5">
+                        <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[10px]">
+                          {cap.category}
+                        </span>
+                      </td>
+                      <td className="p-2.5 font-sans text-slate-700">{cap.description}</td>
+                      <td className="p-2.5 text-slate-600">{cap.requiredRole}</td>
+                      <td className="p-2.5 text-center">
+                        <span className="text-teal-700 font-bold">OUI</span>
+                      </td>
+                      <td className="p-2.5 text-center">
+                        {cap.isSensitive ? (
+                          <span className="text-amber-700 font-bold bg-amber-50 px-1 rounded">RESTREINT</span>
+                        ) : (
+                          <span className="text-slate-400">STANDARD</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
