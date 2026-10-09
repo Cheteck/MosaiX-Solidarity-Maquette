@@ -1,9 +1,10 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
+ * Solidarity Intelligent Crisis Engine — BAC (@apps/solidarity) Standard
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   HeartHandshake, 
   Flame, 
@@ -14,7 +15,8 @@ import {
   Palette,
   ShieldCheck,
   AlertTriangle,
-  Layers
+  Layers,
+  Sparkles
 } from 'lucide-react';
 import { 
   INITIAL_NEEDS, 
@@ -33,9 +35,31 @@ import {
   NeedCategory, 
   CrisisPriority,
   CrisisScenario,
-  CrisisType 
+  CrisisType,
+  HubInventoryItem,
+  MissionChecklistItem
 } from './types/crisis';
-import { DesktopNavbar } from './components/desktop/DesktopNavbar';
+import { 
+  BACProposal,
+  BACNeed,
+  BACDonation,
+  BACHub,
+  TAXONOMY_MAP
+} from './domain/models';
+import { 
+  computeNeedPriorityScore, 
+  generateTrackingCode, 
+  generateBeneficiaryHash,
+  generateMissionCode,
+  generateAutoMatchProposals,
+  detectDeduplicationProposals,
+  detectHubSaturationProposals,
+  generateConvoyDispatchProposals
+} from './domain/rulesEngine';
+import { globalAuditTrail } from './domain/merkleAudit';
+import { globalOfflineQueue } from './domain/offlineQueue';
+
+import { DesktopNavbar, NavTabType } from './components/desktop/DesktopNavbar';
 import { DashboardView } from './components/desktop/DashboardView';
 import { MapView } from './components/desktop/MapView';
 import { NeedsView } from './components/desktop/NeedsView';
@@ -43,22 +67,28 @@ import { DonationsView } from './components/desktop/DonationsView';
 import { HubsView } from './components/desktop/HubsView';
 import { MissionsView } from './components/desktop/MissionsView';
 import { SettingsView } from './components/desktop/SettingsView';
+import { AutomationsView } from './components/desktop/AutomationsView';
+import { NationalOverviewView } from './components/desktop/NationalOverviewView';
+
 import { NeedPledgeModal } from './components/NeedPledgeModal';
 import { ReportNeedModal } from './components/ReportNeedModal';
 import { DeliveryConfirmModal } from './components/DeliveryConfirmModal';
 import { DesignTokensModal } from './components/DesignTokensModal';
 import { CrisisSelectorModal } from './components/CrisisSelectorModal';
+import { CopilotModal } from './components/CopilotModal';
+import { CopilotOption } from './services/geminiService';
 
 export default function App() {
-  // Active Crisis Scenario (Multi-Crisis Engine)
+  // Multi-Active Crisis Engine
   const [activeScenario, setActiveScenario] = useState<CrisisScenario>(CRISIS_SCENARIOS[0]);
+  const [activeCrisisIds, setActiveCrisisIds] = useState<string[]>([CRISIS_SCENARIOS[0].id, CRISIS_SCENARIOS[1].id]);
   const [allScenarios, setAllScenarios] = useState<CrisisScenario[]>(CRISIS_SCENARIOS);
   const [isCrisisSelectorOpen, setIsCrisisSelectorOpen] = useState(false);
 
   // Navigation State
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'map' | 'needs' | 'donations' | 'hubs' | 'missions' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<NavTabType>('dashboard');
 
-  // Crisis Data State
+  // Core Data State
   const [needs, setNeeds] = useState<NeedItem[]>(INITIAL_NEEDS);
   const [donations, setDonations] = useState<DonationItem[]>(INITIAL_DONATIONS);
   const [hubs, setHubs] = useState<Hub[]>(INITIAL_HUBS);
@@ -67,6 +97,11 @@ export default function App() {
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<UserRole>('reporter');
 
+  // Proposals & Merkle Audit Trail
+  const [proposals, setProposals] = useState<BACProposal[]>([]);
+  const [auditBlocks, setAuditBlocks] = useState(globalAuditTrail.getBlocks());
+  const [isChainValid, setIsChainValid] = useState(true);
+
   // Modals State
   const [isPledgeModalOpen, setIsPledgeModalOpen] = useState(false);
   const [targetNeedForPledge, setTargetNeedForPledge] = useState<NeedItem | null>(null);
@@ -74,11 +109,220 @@ export default function App() {
   const [isDeliveryModalOpen, setIsDeliveryModalOpen] = useState(false);
   const [activeMissionForDelivery, setActiveMissionForDelivery] = useState<Mission | null>(null);
   const [isTokensModalOpen, setIsTokensModalOpen] = useState(false);
+  const [copilotNeed, setCopilotNeed] = useState<NeedItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+    setTimeout(() => setToastMessage(null), 3800);
+  };
+
+  // Run Rules Engine periodically or on data changes to generate proposals
+  const refreshRules = () => {
+    const bacNeeds: BACNeed[] = needs.map(n => ({
+      id: n.id,
+      incidentId: n.crisisId || activeScenario.id,
+      type: TAXONOMY_MAP.toBACNeedType(n.category),
+      title: n.title,
+      titleAr: n.titleAr,
+      status: n.coverageStatus === 'covered' ? 'SATISFIED' : n.coverageStatus === 'partial' ? 'PARTIALLY_SATISFIED' : 'OPEN',
+      urgency: n.priority === 'critical' ? 5 : n.priority === 'high' ? 4 : 3,
+      priorityScore: computeNeedPriorityScore({
+        urgency: n.priority === 'critical' ? 5 : n.priority === 'high' ? 4 : 3,
+        isEnclaved: n.isEnclaved
+      }),
+      quantityNeeded: n.quantityNeeded,
+      quantityNumeric: 100,
+      quantityCoveredNumeric: n.coverageStatus === 'covered' ? 100 : n.coverageStatus === 'partial' ? 40 : 0,
+      unit: 'lots',
+      location: n.location,
+      commune: n.commune,
+      wilayaCode: '18',
+      lat: n.lat,
+      lon: n.lng,
+      isEnclaved: n.isEnclaved,
+      beneficiaryHash: generateBeneficiaryHash(n.commune, 5),
+      householdSize: 5,
+      createdAt: n.timestamp
+    }));
+
+    const bacDonations: BACDonation[] = donations.map(d => ({
+      id: d.id,
+      incidentId: d.crisisId || activeScenario.id,
+      trackingCode: d.trackingCode,
+      donorHash: 'DONOR-CITIZEN',
+      donorDisplayName: d.donorName,
+      donorCity: d.donorCity,
+      type: TAXONOMY_MAP.toBACNeedType(d.category),
+      description: d.description,
+      quantity: d.quantity,
+      quantityNumeric: 50,
+      targetHubId: d.targetHubId,
+      status: d.status === 'distributed' ? 'DISTRIBUTED' : d.status === 'in_transit' ? 'IN_TRANSIT' : d.status === 'hub_received' ? 'HUB_RECEIVED' : 'INTENT',
+      matchedNeedId: d.matchedNeedId,
+      progressPercent: d.progressPercent,
+      createdAt: d.createdAt,
+      updatedAt: d.updatedAt
+    }));
+
+    const bacHubs: BACHub[] = hubs.map(h => ({
+      id: h.id,
+      name: h.name,
+      commune: h.commune,
+      wilayaCode: '18',
+      lat: h.lat,
+      lon: h.lng,
+      capacityPercent: h.capacityPercent,
+      isSaturated: h.isSaturated,
+      inventory: h.inventory.map((inv: HubInventoryItem) => ({
+        type: TAXONOMY_MAP.toBACNeedType(inv.category),
+        name: inv.name,
+        currentStock: inv.currentStock,
+        maxCapacity: inv.maxCapacity,
+        unit: inv.unit,
+        isCriticalLow: inv.status === 'critical_low',
+        isSaturated: inv.isSaturated
+      })),
+      movementsCount: h.recentMovements.length
+    }));
+
+    const matchProps = generateAutoMatchProposals(bacNeeds, bacDonations, bacHubs);
+    const dedupProps = detectDeduplicationProposals(bacNeeds);
+    const hubProps = detectHubSaturationProposals(bacHubs);
+    const convoyProps = generateConvoyDispatchProposals(bacNeeds, bacHubs);
+
+    const merged = [...matchProps, ...dedupProps, ...hubProps, ...convoyProps];
+    setProposals(merged);
+  };
+
+  useEffect(() => {
+    refreshRules();
+    const verification = globalAuditTrail.verifyChain();
+    setIsChainValid(verification.isValid);
+    setAuditBlocks(globalAuditTrail.getBlocks());
+  }, [needs.length, donations.length, hubs.length]);
+
+  // Handle Accepting a Rule / AI Proposal
+  const handleAcceptProposal = (proposal: BACProposal) => {
+    if (proposal.type === 'AUTO_MATCH' && proposal.payload.needId && proposal.payload.donationId) {
+      setDonations(prev => prev.map(d => {
+        if (d.id === proposal.payload.donationId) {
+          return { ...d, matchedNeedId: proposal.payload.needId, status: 'in_transit', progressPercent: 65 };
+        }
+        return d;
+      }));
+
+      setNeeds(prev => prev.map(n => {
+        if (n.id === proposal.payload.needId) {
+          return { ...n, coverageStatus: 'partial', quantityCovered: 'Lot assigné par auto-matching' };
+        }
+        return n;
+      }));
+
+      globalAuditTrail.append(
+        'PROPOSAL_AUTO_MATCH_ACCEPTED',
+        proposal.id,
+        userRole.toUpperCase(),
+        `Matching exécuté : Don ${proposal.payload.donationId} vers Besoin ${proposal.payload.needId}`
+      );
+      showToast(`Proposition de matching validée avec succès.`);
+    } 
+    else if (proposal.type === 'DISPATCH_CONVOY' && proposal.payload.needId) {
+      const targetNeed = needs.find(n => n.id === proposal.payload.needId);
+      const newMission: Mission = {
+        id: `miss-${Date.now()}`,
+        crisisType: targetNeed?.crisisType || activeScenario.type,
+        code: generateMissionCode('18'),
+        title: `Convoi d'urgence vers ${proposal.payload.destination}`,
+        type: 'convoy',
+        status: 'in_route',
+        departureHub: hubs.find(h => h.id === proposal.payload.hubId)?.name || 'Hub Taher',
+        destination: proposal.payload.destination || 'Zone sinistrée',
+        destCommune: targetNeed?.commune || 'Jijel',
+        lat: targetNeed?.lat || 36.7214,
+        lng: targetNeed?.lng || 5.7928,
+        distanceKm: 21.4,
+        difficulty: targetNeed?.isEnclaved ? 'piste_4x4' : 'accessible',
+        volunteersCount: 3,
+        leadVolunteer: 'Secouriste Référent Convoi',
+        leadPhone: '0550 88 77 66',
+        vehicleType: proposal.payload.vehicleType || 'Toyota Hilux 4x4',
+        cargoSummary: proposal.payload.suggestedCargo || 'Ravitaillement prioritaire',
+        checklist: [
+          { id: 'c-1', text: 'Vérification inventaire lot et radio VHF', done: true },
+          { id: 'c-2', text: 'Autorisation couloir sécurisé Protection Civile', done: true },
+          { id: 'c-3', text: 'Émargement et signature à l’arrivée', done: false }
+        ],
+        eta: 'Dans 35 min',
+        startedAt: 'À l’instant'
+      };
+
+      setMissions([newMission, ...missions]);
+      globalAuditTrail.append(
+        'PROPOSAL_CONVOY_DISPATCH_ACCEPTED',
+        newMission.code,
+        userRole.toUpperCase(),
+        `Convoi déployé : ${newMission.code} vers ${newMission.destination}`
+      );
+      showToast(`Mission ${newMission.code} créée et déployée.`);
+    }
+    else if (proposal.type === 'DEDUPLICATION_MERGE' && proposal.payload.sourceNeedIds) {
+      const [idA, idB] = proposal.payload.sourceNeedIds;
+      setNeeds(prev => {
+        const itemA = prev.find(n => n.id === idA);
+        const itemB = prev.find(n => n.id === idB);
+        if (!itemA || !itemB) return prev;
+
+        const merged: NeedItem = {
+          ...itemA,
+          title: `${itemA.title} (Fusionné avec alerte voisine)`,
+          quantityNeeded: `${itemA.quantityNeeded} + lot complémentaire`,
+          description: `${itemA.description} | Consolidé avec signalement de ${itemB.location}`
+        };
+
+        return prev.filter(n => n.id !== idB).map(n => n.id === idA ? merged : n);
+      });
+
+      globalAuditTrail.append(
+        'PROPOSAL_DEDUPLICATION_MERGED',
+        proposal.id,
+        userRole.toUpperCase(),
+        `Fusion de doublons exécutée pour ${idA} et ${idB}`
+      );
+      showToast(`Signalements fusionnés sans redondance.`);
+    }
+    else if (proposal.type === 'HUB_REROUTE' && proposal.payload.hubId) {
+      setHubs(prev => prev.map(h => {
+        if (h.id === proposal.payload.hubId) {
+          return { ...h, capacityPercent: 78, isSaturated: false };
+        }
+        return h;
+      }));
+
+      globalAuditTrail.append(
+        'PROPOSAL_HUB_REROUTED',
+        proposal.payload.hubId,
+        userRole.toUpperCase(),
+        `Délestage ordonné vers le hub secondaire ${proposal.payload.rerouteHubId}`
+      );
+      showToast(`Délestage et réacheminement effectués.`);
+    }
+
+    setProposals(prev => prev.map(p => p.id === proposal.id ? { ...p, status: 'ACCEPTED' } : p));
+    setAuditBlocks(globalAuditTrail.getBlocks());
+    setIsChainValid(globalAuditTrail.verifyChain().isValid);
+  };
+
+  const handleRejectProposal = (proposalId: string) => {
+    setProposals(prev => prev.map(p => p.id === proposalId ? { ...p, status: 'REJECTED' } : p));
+    globalAuditTrail.append(
+      'PROPOSAL_REJECTED',
+      proposalId,
+      userRole.toUpperCase(),
+      `Proposition rejetée par l'opérateur humain`
+    );
+    setAuditBlocks(globalAuditTrail.getBlocks());
+    showToast(`Proposition archivée/rejetée.`);
   };
 
   // Actions
@@ -101,7 +345,7 @@ export default function App() {
       id: `don-${Date.now()}`,
       crisisId: activeScenario.id,
       crisisType: activeScenario.type,
-      trackingCode: `DZ-${activeScenario.wilayaCode.replace('DZ-', '')}-${Math.floor(1000 + Math.random() * 9000)}`,
+      trackingCode: generateTrackingCode(activeScenario.wilayaCode.replace('DZ-', '')),
       donorName: donationData.donorName,
       donorCity: donationData.donorCity,
       donorPhone: donationData.donorPhone,
@@ -118,6 +362,20 @@ export default function App() {
 
     setDonations([newDonation, ...donations]);
 
+    if (isOffline) {
+      globalOfflineQueue.enqueue('PLEDGE_DONATION', newDonation);
+    }
+
+    globalAuditTrail.append(
+      'DONATION_INTENT_CREATED',
+      newDonation.trackingCode,
+      `DONOR_${donationData.donorCity}`,
+      `Don déclaré : ${newDonation.quantity} (${newDonation.category}) pour Hub ${newDonation.targetHubId}`
+    );
+
+    setAuditBlocks(globalAuditTrail.getBlocks());
+    setIsChainValid(globalAuditTrail.verifyChain().isValid);
+
     if (donationData.matchedNeedId) {
       setNeeds(prev => prev.map(n => {
         if (n.id === donationData.matchedNeedId) {
@@ -131,7 +389,7 @@ export default function App() {
       }));
     }
 
-    showToast(`Don ${newDonation.trackingCode} enregistré avec succès au Hub de destination.`);
+    showToast(`Don ${newDonation.trackingCode} enregistré avec succès au Hub.`);
   };
 
   const handleReportNeed = (needData: {
@@ -172,7 +430,22 @@ export default function App() {
     };
 
     setNeeds([newNeed, ...needs]);
-    showToast(`Nouveau besoin d'urgence diffusé pour ${newNeed.location} (${newNeed.commune})`);
+
+    if (isOffline) {
+      globalOfflineQueue.enqueue('DECLARE_NEED', newNeed);
+    }
+
+    globalAuditTrail.append(
+      'NEED_DECLARED',
+      newNeed.id,
+      `REPORTER_${needData.commune}`,
+      `Besoin : ${newNeed.title} à ${newNeed.location} (${newNeed.quantityNeeded})`
+    );
+
+    setAuditBlocks(globalAuditTrail.getBlocks());
+    setIsChainValid(globalAuditTrail.verifyChain().isValid);
+
+    showToast(`Besoin d'urgence diffusé pour ${newNeed.location} (${newNeed.commune})`);
   };
 
   const handleConfirmDelivery = (missionId: string, recipientName: string, signature: string) => {
@@ -181,7 +454,7 @@ export default function App() {
         return {
           ...m,
           status: 'completed',
-          checklist: m.checklist.map(c => ({ ...c, done: true })),
+          checklist: m.checklist.map((c: MissionChecklistItem) => ({ ...c, done: true })),
           proofDelivered: {
             signatureName: signature || recipientName,
             photoAttached: true,
@@ -192,7 +465,17 @@ export default function App() {
       return m;
     }));
 
-    showToast(`Mission ${missionId.toUpperCase()} certifiée livrée avec signature & accusé de réception`);
+    globalAuditTrail.append(
+      'MISSION_DELIVERED_CERTIFIED',
+      missionId,
+      userRole.toUpperCase(),
+      `Preuve de remise signée par ${recipientName || 'Bénéficiaire'}`
+    );
+
+    setAuditBlocks(globalAuditTrail.getBlocks());
+    setIsChainValid(globalAuditTrail.verifyChain().isValid);
+
+    showToast(`Mission ${missionId} certifiée livrée avec signature & accusé Merkle.`);
   };
 
   const handleToggleChecklistItem = (missionId: string, itemId: string) => {
@@ -200,7 +483,7 @@ export default function App() {
       if (m.id === missionId) {
         return {
           ...m,
-          checklist: m.checklist.map(c => c.id === itemId ? { ...c, done: !c.done } : c)
+          checklist: m.checklist.map((c: MissionChecklistItem) => c.id === itemId ? { ...c, done: !c.done } : c)
         };
       }
       return m;
@@ -213,12 +496,12 @@ export default function App() {
       id: `miss-${Date.now()}`,
       crisisId: activeScenario.id,
       crisisType: activeScenario.type,
-      code: `CONVOI-${Math.floor(10 + Math.random() * 89)}`,
+      code: generateMissionCode(activeScenario.wilayaCode.replace('DZ-', '')),
       title: `Ravitaillement d'urgence (${activeScenario.name}) depuis ${hub.name.split(':')[0]}`,
       type: 'convoy',
       status: 'in_route',
       departureHub: hub.name,
-      destination: `Zone sinistrée ${activeScenario.region.split('(')[0]}`,
+      destination: `Secteur d'urgence ${activeScenario.region.split('(')[0]}`,
       destCommune: hub.commune,
       lat: 36.7214,
       lng: 5.7928,
@@ -239,24 +522,89 @@ export default function App() {
     };
 
     setMissions([newMission, ...missions]);
+    globalAuditTrail.append(
+      'MISSION_CONVOY_DISPATCHED',
+      newMission.code,
+      userRole.toUpperCase(),
+      `Départ convoi depuis ${hub.name} vers ${newMission.destination}`
+    );
+    setAuditBlocks(globalAuditTrail.getBlocks());
+    setIsChainValid(globalAuditTrail.verifyChain().isValid);
+
     setActiveTab('missions');
-    showToast(`Ordre de convoi ${newMission.code} déclenché pour la crise ${activeScenario.name}.`);
+    showToast(`Ordre de convoi ${newMission.code} déclenché.`);
   };
 
   const handleSelectScenario = (sc: CrisisScenario) => {
     setActiveScenario(sc);
+    if (!activeCrisisIds.includes(sc.id)) {
+      setActiveCrisisIds([...activeCrisisIds, sc.id]);
+    }
     showToast(`Théâtre d'opérations basculé sur : ${sc.name} (${sc.region})`);
   };
 
-  const handleAddCustomScenario = (sc: CrisisScenario) => {
-    setAllScenarios([sc, ...allScenarios]);
-    setActiveScenario(sc);
-    showToast(`Nouvelle cellule de crise ${sc.name} activée avec succès.`);
+  const handleToggleCrisisActive = (id: string) => {
+    if (activeCrisisIds.includes(id)) {
+      if (activeCrisisIds.length > 1) {
+        setActiveCrisisIds(activeCrisisIds.filter(cid => cid !== id));
+      }
+    } else {
+      setActiveCrisisIds([...activeCrisisIds, id]);
+    }
+  };
+
+  const handleApplyCopilotOption = (option: CopilotOption, need: NeedItem) => {
+    const newMission: Mission = {
+      id: `miss-copilot-${Date.now()}`,
+      crisisId: activeScenario.id,
+      crisisType: activeScenario.type,
+      code: generateMissionCode('18'),
+      title: `${option.title} (${need.title.slice(0, 30)})`,
+      type: 'convoy',
+      status: 'in_route',
+      departureHub: option.recommendedHub,
+      destination: `${need.location} (${need.commune})`,
+      destCommune: need.commune,
+      lat: need.lat,
+      lng: need.lng,
+      distanceKm: 14.5,
+      difficulty: need.isEnclaved ? 'piste_4x4' : 'accessible',
+      volunteersCount: 3,
+      leadVolunteer: 'Équipe Copilote Opérationnel',
+      leadPhone: '0550 14 20 26',
+      vehicleType: option.transportMode,
+      cargoSummary: need.quantityNeeded,
+      checklist: [
+        { id: 'cp-1', text: `Option IA retenue : ${option.title}`, done: true },
+        { id: 'cp-2', text: `Mitigation : ${option.riskMitigation}`, done: true },
+        { id: 'cp-3', text: 'Accusé de réception émargé à destination', done: false }
+      ],
+      eta: option.estimatedDelay,
+      startedAt: 'À l’instant'
+    };
+
+    setMissions([newMission, ...missions]);
+    globalAuditTrail.append(
+      'COPILOT_STRATEGY_EXECUTED',
+      newMission.code,
+      userRole.toUpperCase(),
+      `Stratégie IA approuvée par l'opérateur pour ${need.id} : ${option.title}`
+    );
+    setAuditBlocks(globalAuditTrail.getBlocks());
+    setIsChainValid(globalAuditTrail.verifyChain().isValid);
+    showToast(`Option de désenclavement déployée : ${option.title}`);
+  };
+
+  const handleSyncOffline = () => {
+    const res = globalOfflineQueue.syncAll();
+    setAuditBlocks(globalAuditTrail.getBlocks());
+    setIsChainValid(globalAuditTrail.verifyChain().isValid);
+    showToast(`File synchronisée : ${res.syncedCount} action(s) réconciliées dans le registre BAC.`);
   };
 
   return (
     <div className="min-h-screen bg-[#F4F6F8] text-slate-900 flex flex-col font-sans selection:bg-teal-100 selection:text-teal-900">
-      {/* Real Responsive Desktop / Mobile Navigation Bar with Multi-Crisis Switcher */}
+      {/* Top Navbar */}
       <DesktopNavbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -271,7 +619,8 @@ export default function App() {
         badgeCounts={{
           uncoveredNeeds: needs.filter(n => n.coverageStatus !== 'covered').length,
           inTransitDonations: donations.filter(d => d.status === 'in_transit' || d.status === 'hub_received').length,
-          activeMissions: missions.filter(m => m.status === 'in_route').length
+          activeMissions: missions.filter(m => m.status === 'in_route').length,
+          pendingProposals: proposals.filter(p => p.status === 'PENDING').length
         }}
       />
 
@@ -291,8 +640,33 @@ export default function App() {
             onNavigateTab={setActiveTab}
             onOpenReportNeed={() => setIsReportModalOpen(true)}
             onOpenPledgeModal={handleOpenPledge}
-            onSelectNeed={need => {
-              setActiveTab('needs');
+            onSelectNeed={() => setActiveTab('needs')}
+          />
+        )}
+
+        {activeTab === 'national' && (
+          <NationalOverviewView
+            scenarios={allScenarios}
+            activeCrisisIds={activeCrisisIds}
+            onToggleCrisisActive={handleToggleCrisisActive}
+            needs={needs}
+            hubs={hubs}
+            missions={missions}
+            donations={donations}
+          />
+        )}
+
+        {activeTab === 'automations' && (
+          <AutomationsView
+            proposals={proposals}
+            onAcceptProposal={handleAcceptProposal}
+            onRejectProposal={handleRejectProposal}
+            onRefreshProposals={refreshRules}
+            auditBlocks={auditBlocks}
+            isChainValid={isChainValid}
+            onOpenCopilotForNeed={needId => {
+              const target = needs.find(n => n.id === needId);
+              if (target) setCopilotNeed(target);
             }}
           />
         )}
@@ -315,7 +689,7 @@ export default function App() {
             activeScenario={activeScenario}
             onOpenReportNeed={() => setIsReportModalOpen(true)}
             onOpenPledgeModal={handleOpenPledge}
-            onSelectNeed={need => handleOpenPledge(need)}
+            onSelectNeed={need => setCopilotNeed(need)}
           />
         )}
 
@@ -355,7 +729,7 @@ export default function App() {
             onToggleOffline={() => setIsOffline(!isOffline)}
             language={language}
             onChangeLanguage={setLanguage}
-            onSyncNow={() => showToast('Cache local PWA synchronisé (0 requête en attente)')}
+            onSyncNow={handleSyncOffline}
             onOpenDesignTokens={() => setIsTokensModalOpen(true)}
           />
         )}
@@ -368,9 +742,9 @@ export default function App() {
             <div className="w-6 h-6 rounded-lg bg-teal-700 text-white flex items-center justify-center font-bold text-xs">
               S
             </div>
-            <span className="font-bold text-slate-800">Solidarity · Plateforme Multi-Crises</span>
+            <span className="font-bold text-slate-800">Solidarity · Moteur BAC National</span>
             <span className="text-slate-300">·</span>
-            <span>Coordination Humanitaire, Secours Telluriques & Aléas Météo</span>
+            <span>Algorithme de Matching Déterministe & Traçabilité Merkle</span>
           </div>
 
           <div className="flex items-center gap-4 text-slate-600 flex-wrap justify-center">
@@ -378,16 +752,12 @@ export default function App() {
               onClick={() => setIsTokensModalOpen(true)}
               className="hover:text-slate-900 transition-colors"
             >
-              Charte UI & Architecture
+              Charte & Contrats BAC
             </button>
             <span className="text-slate-300">·</span>
-            <a href="tel:14" className="text-red-700 font-bold hover:underline">
-              Protection Civile : 14 / 1021
-            </a>
-            <span className="text-slate-300">·</span>
-            <a href="tel:1055" className="text-slate-700 font-semibold hover:underline">
-              Gendarmerie : 1055
-            </a>
+            <span className="text-slate-700 font-semibold">
+              Merkle Audit : {isChainValid ? 'Intégrité 100% OK' : 'Anomalie'}
+            </span>
             <span className="text-slate-300">·</span>
             <span className="text-teal-700 font-semibold">{activeScenario.region}</span>
           </div>
@@ -400,7 +770,11 @@ export default function App() {
         onClose={() => setIsCrisisSelectorOpen(false)}
         activeScenario={activeScenario}
         onSelectScenario={handleSelectScenario}
-        onAddCustomScenario={handleAddCustomScenario}
+        onAddCustomScenario={sc => {
+          setAllScenarios([sc, ...allScenarios]);
+          setActiveScenario(sc);
+          showToast(`Nouvelle crise ${sc.name} activée.`);
+        }}
       />
 
       <NeedPledgeModal
@@ -425,6 +799,16 @@ export default function App() {
           onClose={() => setIsDeliveryModalOpen(false)}
           mission={activeMissionForDelivery}
           onConfirmDelivery={handleConfirmDelivery}
+        />
+      )}
+
+      {copilotNeed && (
+        <CopilotModal
+          isOpen={!!copilotNeed}
+          onClose={() => setCopilotNeed(null)}
+          need={copilotNeed}
+          hubs={hubs}
+          onApplyCopilotOption={handleApplyCopilotOption}
         />
       )}
 

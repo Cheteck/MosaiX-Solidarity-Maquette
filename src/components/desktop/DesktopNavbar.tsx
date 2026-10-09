@@ -5,19 +5,32 @@ import {
   Activity,
   Waves,
   Snowflake,
-  ShieldAlert,
+  ShieldAlert, 
   ChevronDown,
   Wifi, 
   WifiOff, 
   Globe, 
   Plus,
-  Layers
+  Layers,
+  Cpu,
+  Sparkles
 } from 'lucide-react';
 import { AppLanguage, CrisisScenario, CrisisType } from '../../types/crisis';
 
+export type NavTabType = 
+  | 'dashboard' 
+  | 'national'
+  | 'map' 
+  | 'needs' 
+  | 'donations' 
+  | 'hubs' 
+  | 'missions' 
+  | 'automations' 
+  | 'settings';
+
 interface DesktopNavbarProps {
-  activeTab: 'dashboard' | 'map' | 'needs' | 'donations' | 'hubs' | 'missions' | 'settings';
-  onSelectTab: (tab: 'dashboard' | 'map' | 'needs' | 'donations' | 'hubs' | 'missions' | 'settings') => void;
+  activeTab: NavTabType;
+  onSelectTab: (tab: NavTabType) => void;
   isOffline: boolean;
   onToggleOffline: () => void;
   language: AppLanguage;
@@ -30,6 +43,7 @@ interface DesktopNavbarProps {
     uncoveredNeeds: number;
     inTransitDonations: number;
     activeMissions: number;
+    pendingProposals: number;
   };
 }
 
@@ -61,34 +75,36 @@ export const DesktopNavbar: React.FC<DesktopNavbarProps> = ({
 
   const navItems = [
     { id: 'dashboard' as const, labelFr: 'Dashboard', labelAr: 'لوحة التحكم', badge: null },
+    { id: 'national' as const, labelFr: 'Opérations DZ', labelAr: 'العمليات الوطنية', badge: null },
     { id: 'map' as const, labelFr: 'Carte & Matching', labelAr: 'الخريطة والمطابقة', badge: null },
     { id: 'needs' as const, labelFr: 'Besoins', labelAr: 'الاحتياجات', badge: badgeCounts.uncoveredNeeds },
-    { id: 'donations' as const, labelFr: 'Dons & Traçabilité', labelAr: 'التبرعات', badge: badgeCounts.inTransitDonations },
-    { id: 'hubs' as const, labelFr: 'Hubs & Stocks', labelAr: 'المستودعات', badge: null },
-    { id: 'missions' as const, labelFr: 'Missions Convois', labelAr: 'قوافل الإغاثة', badge: badgeCounts.activeMissions },
+    { id: 'donations' as const, labelFr: 'Dons', labelAr: 'التبرعات', badge: badgeCounts.inTransitDonations },
+    { id: 'hubs' as const, labelFr: 'Hubs', labelAr: 'المستودعات', badge: null },
+    { id: 'missions' as const, labelFr: 'Convois', labelAr: 'قوافل الإغاثة', badge: badgeCounts.activeMissions },
+    { id: 'automations' as const, labelFr: 'Automatisations', labelAr: 'الأتمتة والذكاء', badge: badgeCounts.pendingProposals, isAi: true },
     { id: 'settings' as const, labelFr: 'Paramètres', labelAr: 'الإعدادات', badge: null },
   ];
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200/90 shadow-2xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 h-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 h-16">
         
         {/* Zone 1: Brand Wordmark + Multi-Crisis Context Switcher */}
-        <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
+        <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
           <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-xs">
             <HeartHandshake className="w-5 h-5 text-teal-100" />
           </div>
 
           <button 
             onClick={() => onSelectTab('dashboard')} 
-            className="text-left cursor-pointer mr-1"
+            className="text-left cursor-pointer mr-0.5"
           >
             <div className="flex items-center gap-1.5">
               <span className="text-lg font-black tracking-tight text-slate-900">
                 Solidarity
               </span>
-              <span className="text-[10px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.2 rounded">
-                Multi-Crise
+              <span className="text-[10px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.2 rounded hidden sm:inline">
+                BAC Ready
               </span>
             </div>
           </button>
@@ -97,32 +113,33 @@ export const DesktopNavbar: React.FC<DesktopNavbarProps> = ({
           <button
             onClick={onOpenCrisisSelector}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/90 text-xs font-bold transition-all shadow-2xs"
-            title="Changer de crise active (Séisme, Inondation, Feux, Neige, Humanitaire)"
+            title="Changer de crise active"
           >
             {getCrisisIcon(activeScenario.type)}
-            <span className="max-w-[140px] truncate hidden sm:inline">{activeScenario.name}</span>
+            <span className="max-w-[120px] truncate hidden md:inline">{activeScenario.name}</span>
             <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
           </button>
         </div>
 
         {/* Zone 2: Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+        <nav className="hidden lg:flex items-center gap-1">
           {navItems.map(item => {
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all flex items-center gap-1.5 relative ${
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all flex items-center gap-1.5 relative ${
                   isActive
-                    ? 'bg-teal-50 text-teal-900 font-bold'
+                    ? 'bg-teal-50 text-teal-900 font-bold shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
+                {item.isAi && <Sparkles className="w-3 h-3 text-teal-600" />}
                 <span>{isArabic ? item.labelAr : item.labelFr}</span>
                 {item.badge !== null && item.badge > 0 && (
                   <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
-                    isActive ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-700'
+                    isActive ? 'bg-teal-700 text-white' : item.isAi ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-700'
                   }`}>
                     {item.badge}
                   </span>
@@ -145,7 +162,7 @@ export const DesktopNavbar: React.FC<DesktopNavbarProps> = ({
             }`}
           >
             {isOffline ? <WifiOff className="w-3.5 h-3.5 text-amber-600" /> : <Wifi className="w-3.5 h-3.5 text-teal-600" />}
-            <span className="hidden md:inline">{isOffline ? 'Hors-ligne' : '5G'}</span>
+            <span className="hidden md:inline">{isOffline ? 'Offline' : 'Online'}</span>
           </button>
 
           {/* Language Toggle */}
@@ -178,7 +195,7 @@ export const DesktopNavbar: React.FC<DesktopNavbarProps> = ({
               key={item.id}
               onClick={() => onSelectTab(item.id)}
               className={`px-3 py-1 rounded-lg font-semibold whitespace-nowrap transition-colors flex items-center gap-1 ${
-                isActive ? 'bg-teal-700 text-white' : 'text-slate-600 hover:bg-slate-200'
+                isActive ? 'bg-teal-700 text-white font-bold' : 'text-slate-600 hover:bg-slate-200'
               }`}
             >
               <span>{isArabic ? item.labelAr : item.labelFr}</span>
