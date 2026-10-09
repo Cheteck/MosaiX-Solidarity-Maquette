@@ -62,6 +62,7 @@ import { globalAuditTrail } from './domain/merkleAudit';
 import { globalOfflineQueue } from './domain/offlineQueue';
 
 import { DesktopNavbar, NavTabType } from './components/desktop/DesktopNavbar';
+import { DesktopSidebar } from './components/desktop/DesktopSidebar';
 import { DashboardView } from './components/desktop/DashboardView';
 import { MapView } from './components/desktop/MapView';
 import { NeedsView } from './components/desktop/NeedsView';
@@ -91,6 +92,7 @@ export default function App() {
 
   // Navigation State
   const [activeTab, setActiveTab] = useState<NavTabType>('dashboard');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Core Data State
   const [needs, setNeeds] = useState<NeedItem[]>(INITIAL_NEEDS);
@@ -670,29 +672,50 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6F8] text-slate-900 flex flex-col font-sans selection:bg-teal-100 selection:text-teal-900">
-      {/* Top Navbar */}
-      <DesktopNavbar
+    <div className="min-h-screen bg-[#F4F6F8] text-slate-900 flex font-sans selection:bg-teal-100 selection:text-teal-900">
+      {/* Collapsible & Minimizable Left Sidebar */}
+      <DesktopSidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        isOffline={isOffline}
-        onToggleOffline={() => setIsOffline(!isOffline)}
+        collapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         language={language}
-        onToggleLanguage={() => setLanguage(language === 'fr' ? 'ar' : 'fr')}
-        onOpenReportNeed={() => setIsReportModalOpen(true)}
-        onOpenDonate={() => handleOpenPledge()}
-        activeScenario={activeScenario}
-        onOpenCrisisSelector={() => setIsCrisisSelectorOpen(true)}
         badgeCounts={{
           uncoveredNeeds: needs.filter(n => n.coverageStatus !== 'covered').length,
           inTransitDonations: donations.filter(d => d.status === 'in_transit' || d.status === 'hub_received').length,
           activeMissions: missions.filter(m => m.status === 'in_route').length,
           pendingProposals: proposals.filter(p => p.status === 'PENDING').length
         }}
+        activeScenario={activeScenario}
+        onOpenCrisisSelector={() => setIsCrisisSelectorOpen(true)}
       />
 
-      {/* Main Content Viewport */}
-      <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6">
+      {/* Main Content Area with Top Navbar */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
+        {/* Top Navbar */}
+        <DesktopNavbar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          isOffline={isOffline}
+          onToggleOffline={() => setIsOffline(!isOffline)}
+          language={language}
+          onToggleLanguage={() => setLanguage(language === 'fr' ? 'ar' : 'fr')}
+          onOpenReportNeed={() => setIsReportModalOpen(true)}
+          onOpenDonate={() => handleOpenPledge()}
+          activeScenario={activeScenario}
+          onOpenCrisisSelector={() => setIsCrisisSelectorOpen(true)}
+          badgeCounts={{
+            uncoveredNeeds: needs.filter(n => n.coverageStatus !== 'covered').length,
+            inTransitDonations: donations.filter(d => d.status === 'in_transit' || d.status === 'hub_received').length,
+            activeMissions: missions.filter(m => m.status === 'in_route').length,
+            pendingProposals: proposals.filter(p => p.status === 'PENDING').length
+          }}
+          isSidebarCollapsed={isSidebarCollapsed}
+          onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        />
+
+        {/* Main Content Viewport */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6">
         {activeTab === 'dashboard' && (
           <DashboardView
             needs={needs}
@@ -842,6 +865,7 @@ export default function App() {
           </div>
         </div>
       </footer>
+      </div>
 
       {/* Global Modals */}
       <CrisisSelectorModal

@@ -65,7 +65,7 @@ export class MerkleAuditTrail {
     return [...this.chain];
   }
 
-  public verifyChain(): { isValid: boolean; error?: string; length: number } {
+  public verifyChain(): { isValid: boolean; error?: string; length: number; details: string } {
     for (let i = 1; i < this.chain.length; i++) {
       const current = this.chain[i];
       const prev = this.chain[i - 1];
@@ -74,11 +74,16 @@ export class MerkleAuditTrail {
         return {
           isValid: false,
           error: `Rupture de chaîne au bloc #${current.index} (prevHash divergent)`,
-          length: this.chain.length
+          length: this.chain.length,
+          details: 'Chaîne altérée ou corrompue'
         };
       }
     }
-    return { isValid: true, length: this.chain.length };
+    return { 
+      isValid: true, 
+      length: this.chain.length,
+      details: 'intégrité cryptographique vérifiée (NB: intégrité cryptographique ≠ véracité terrain §2.10)' 
+    };
   }
 }
 

@@ -26,6 +26,8 @@ import {
   assertUnitsCompatible,
   areUnitsCompatible
 } from './models';
+
+export { areUnitsCompatible };
 import { calculateHaversineDistance } from '../utils/haversine';
 
 let sequenceCounter = 42;
@@ -440,7 +442,8 @@ export function matchVolunteerForMission(
   }
 
   // C. Briefing obligatoire (§2.6)
-  if (!volunteer.briefedCrisisTypes.includes(mission.crisisType)) {
+  const briefed = volunteer.briefedCrisisTypes || [];
+  if (!briefed.includes(mission.crisisType)) {
     eliminationReasons.push(`Briefing obligatoire manquant pour le risque "${mission.crisisType}" (§2.6 : pas d'affectation sans prérequis)`);
   }
 
