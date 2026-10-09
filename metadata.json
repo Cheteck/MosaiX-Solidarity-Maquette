@@ -1,0 +1,6 @@
+{
+  "name": "Solidarity - Gestion de Crise & Dons Incendies Jijel",
+  "description": "Maquette UI et application de coordination humanitaire des dons et des secours lors des feux de forêts à Jijel, Algérie.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
