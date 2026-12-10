@@ -42,10 +42,14 @@ export const HXLReportsView: React.FC<HXLReportsViewProps> = ({ language }) => {
     document.body.removeChild(link);
   };
 
-  const handleCopyJSON = () => {
-    navigator.clipboard.writeText(JSON.stringify(rows, null, 2));
-    setCopiedStatus(true);
-    setTimeout(() => setCopiedStatus(false), 2000);
+  const handleCopyJSON = async () => {
+    try {
+      await navigator.clipboard?.writeText(JSON.stringify(rows, null, 2));
+      setCopiedStatus(true);
+      setTimeout(() => setCopiedStatus(false), 2000);
+    } catch {
+      // Clipboard permission denied in sandboxed iframe
+    }
   };
 
   return (

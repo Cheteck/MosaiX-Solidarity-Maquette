@@ -102,7 +102,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               onClick={onOpenReportNeed}
               className="px-4 py-2.5 bg-orange-600 hover:bg-orange-500 active:scale-95 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-sm transition-all"
@@ -122,7 +122,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Synthesis 4 KPI Cards Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Card 1: Besoins non couverts */}
         <div 
           onClick={() => onNavigateTab('needs')}
@@ -217,14 +217,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* 2-Column Main Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Left Column: Interactive Map & Rapid Actions (7 cols) */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="xl:col-span-7 space-y-4">
           <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-teal-700" />
+                  <Compass className="w-4 h-4 text-teal-700 shrink-0" />
                   <span>Cartographie Opérationnelle : {activeScenario.region}</span>
                 </h3>
                 <p className="text-[11px] text-slate-500">
@@ -234,7 +234,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <button
                 onClick={() => onNavigateTab('map')}
-                className="px-3 py-1.5 text-xs font-semibold text-teal-700 hover:text-teal-900 hover:bg-teal-50 rounded-xl transition-colors flex items-center gap-1"
+                className="px-3 py-1.5 text-xs font-semibold text-teal-700 hover:text-teal-900 hover:bg-teal-50 rounded-xl transition-colors flex items-center gap-1 self-start sm:self-auto shrink-0"
               >
                 <span>Ouvrir en plein écran</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -292,7 +292,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Right Column: Critical Needs & Hub Status (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="xl:col-span-5 space-y-4">
           {/* Critical Urgent Needs Feed */}
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">

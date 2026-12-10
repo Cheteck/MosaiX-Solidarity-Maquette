@@ -88,14 +88,14 @@ export const DonationsView: React.FC<DonationsViewProps> = ({
 
       {/* Payments Boundary & Resource Cycle Banner (§2.3 & §7.2) */}
       <div className="bg-slate-900 text-white p-4 rounded-3xl shadow-xs text-xs space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-teal-400" />
+            <ShieldCheck className="w-4 h-4 text-teal-400 shrink-0" />
             <h4 className="font-extrabold text-teal-300 uppercase tracking-wider text-[11px]">
               Frontière MosaiX Payments (ADR-0016 & §7.2) & Cycle de Ressource (§2.3)
             </h4>
           </div>
-          <span className="text-[10px] bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300 font-mono">
+          <span className="text-[10px] bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300 font-mono self-start sm:self-auto">
             ResourceOffer ≠ ResourceStock ≠ NeedAllocation ≠ Distribution
           </span>
         </div>
@@ -106,14 +106,14 @@ export const DonationsView: React.FC<DonationsViewProps> = ({
 
       {/* 4-Step Humanitarian Chain Strip */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-2xs space-y-3">
-        <div className="flex items-center justify-between text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-bold text-slate-800">Chaîne de Traçabilité Numérique en 4 Jalons</span>
           <span className="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
             100% Validé par QR & Signature
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
           <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
             <span className="font-bold text-amber-700 text-[10px] block uppercase">Jalon 1</span>
             <p className="font-bold text-slate-800">Intention Enregistrée</p>

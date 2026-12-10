@@ -85,9 +85,9 @@ export const MapView: React.FC<MapViewProps> = ({
       </div>
 
       {/* 2-Column Split: Map on Left (65%), Matching Console on Right (35%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[560px]">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Map Column */}
-        <div className="lg:col-span-8 bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-lg flex flex-col h-[560px]">
+        <div className="xl:col-span-8 bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-lg flex flex-col h-[360px] sm:h-[460px] xl:h-[560px]">
           <JijelMap
             needs={needsWithDistance}
             hubs={hubs}
@@ -102,7 +102,7 @@ export const MapView: React.FC<MapViewProps> = ({
         </div>
 
         {/* Matching & Filters Console Column */}
-        <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200 shadow-2xs p-5 flex flex-col h-[560px]">
+        <div className="xl:col-span-4 bg-white rounded-3xl border border-slate-200 shadow-2xs p-4 sm:p-5 flex flex-col min-h-[420px] max-h-[560px] xl:h-[560px]">
           {/* Filters Bar */}
           <div className="space-y-3 pb-4 border-b border-slate-100 shrink-0">
             <div className="flex items-center justify-between">

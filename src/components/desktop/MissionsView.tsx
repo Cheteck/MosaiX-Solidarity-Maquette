@@ -56,9 +56,9 @@ export const MissionsView: React.FC<MissionsViewProps> = ({
       </div>
 
       {/* Missions Roster & Detail 2-Column Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Left Column: Missions Selector List (4 cols) */}
-        <div className="lg:col-span-4 space-y-3">
+        <div className="xl:col-span-4 space-y-3">
           <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider px-1">
             Convois Répertoriés ({missions.length})
           </h3>
@@ -106,7 +106,7 @@ export const MissionsView: React.FC<MissionsViewProps> = ({
         </div>
 
         {/* Right Column: Mission Control & Proof of Delivery (8 cols) */}
-        <div className="lg:col-span-8 bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-6">
+        <div className="xl:col-span-8 bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-6">
           {/* Header Banner */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>

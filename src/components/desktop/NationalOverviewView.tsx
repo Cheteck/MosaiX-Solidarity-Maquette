@@ -69,11 +69,15 @@ export const NationalOverviewView: React.FC<NationalOverviewViewProps> = ({
     setIsGeneratingOcha(false);
   };
 
-  const handleCopyReport = () => {
+  const handleCopyReport = async () => {
     if (ochaReport) {
-      navigator.clipboard.writeText(ochaReport);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      try {
+        await navigator.clipboard?.writeText(ochaReport);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Clipboard permission denied in sandboxed iframe
+      }
     }
   };
 

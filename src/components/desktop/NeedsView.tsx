@@ -194,8 +194,8 @@ export const NeedsView: React.FC<NeedsViewProps> = ({
         </div>
       </div>
 
-      {/* Needs Cards Grid (3 Columns) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {/* Needs Cards Grid (3 Columns on wide screens, 2 Columns with sidebar on lg) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {filteredNeeds.length === 0 ? (
           <div className="col-span-full py-16 text-center bg-white rounded-3xl border border-slate-200 p-8">
             <ClipboardList className="w-12 h-12 text-slate-300 mx-auto mb-3" />

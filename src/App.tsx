@@ -4,7 +4,7 @@
  * Solidarity Intelligent Crisis Engine — BAC (@apps/solidarity) Standard
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   HeartHandshake, 
   Flame, 
@@ -92,7 +92,16 @@ export default function App() {
 
   // Navigation State
   const [activeTab, setActiveTab] = useState<NavTabType>('dashboard');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('solidarity_sidebar_collapsed');
+      if (saved !== null) return saved === 'true';
+      return typeof window !== 'undefined' ? window.innerWidth >= 1024 && window.innerWidth < 1280 : false;
+    } catch {
+      return false;
+    }
+  });
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
 
   // Core Data State
   const [needs, setNeeds] = useState<NeedItem[]>(INITIAL_NEEDS);
@@ -101,6 +110,7 @@ export default function App() {
   const [missions, setMissions] = useState<Mission[]>(INITIAL_MISSIONS);
   const [language, setLanguage] = useState<AppLanguage>('fr');
   const [isOffline, setIsOffline] = useState<boolean>(false);
+  const [offlinePendingCount, setOfflinePendingCount] = useState<number>(() => globalOfflineQueue.getPendingCount());
   const [userRole, setUserRole] = useState<UserRole>('reporter');
 
   // Proposals & Merkle Audit Trail
@@ -118,10 +128,73 @@ export default function App() {
   const [copilotNeed, setCopilotNeed] = useState<NeedItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3800);
-  };
+  }, []);
+
+  const handleToggleSidebar = useCallback(() => {
+    setIsSidebarCollapsed(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('solidarity_sidebar_collapsed', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const handleOpenMobileSidebar = useCallback(() => setIsMobileSidebarOpen(true), []);
+  const handleCloseMobileSidebar = useCallback(() => setIsMobileSidebarOpen(false), []);
+  const handleToggleOffline = useCallback(() => setIsOffline(prev => !prev), []);
+  const handleToggleLanguage = useCallback(() => setLanguage(prev => (prev === 'fr' ? 'ar' : 'fr')), []);
+  const handleOpenReportNeed = useCallback(() => setIsReportModalOpen(true), []);
+  const handleOpenCrisisSelector = useCallback(() => setIsCrisisSelectorOpen(true), []);
+
+  // Keyboard shortcuts (Ctrl+B / Cmd+B to toggle sidebar, Escape to close mobile drawer) & resize listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        handleToggleSidebar();
+      } else if (e.key === 'Escape' && isMobileSidebarOpen) {
+        setIsMobileSidebarOpen(false);
+      }
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth >= 1024 && isMobileSidebarOpen) {
+        setIsMobileSidebarOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [handleToggleSidebar, isMobileSidebarOpen]);
+
+  // Lock body scroll when mobile sidebar drawer is open
+  useEffect(() => {
+    if (isMobileSidebarOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isMobileSidebarOpen]);
+
+  const badgeCounts = useMemo(() => ({
+    uncoveredNeeds: needs.filter(n => n.coverageStatus !== 'covered').length,
+    inTransitDonations: donations.filter(d => d.status === 'in_transit' || d.status === 'hub_received').length,
+    activeMissions: missions.filter(m => m.status === 'in_route').length,
+    pendingProposals: proposals.filter(p => p.status === 'PENDING').length
+  }), [needs, donations, missions, proposals]);
 
   // Run Rules Engine periodically or on data changes to generate proposals
   const refreshRules = () => {
@@ -433,6 +506,7 @@ export default function App() {
 
     if (isOffline) {
       globalOfflineQueue.enqueue('PLEDGE_DONATION', newDonation);
+      setOfflinePendingCount(globalOfflineQueue.getPendingCount());
     }
 
     globalAuditTrail.append(
@@ -502,6 +576,7 @@ export default function App() {
 
     if (isOffline) {
       globalOfflineQueue.enqueue('DECLARE_NEED', newNeed);
+      setOfflinePendingCount(globalOfflineQueue.getPendingCount());
     }
 
     globalAuditTrail.append(
@@ -666,28 +741,28 @@ export default function App() {
 
   const handleSyncOffline = () => {
     const res = globalOfflineQueue.syncAll();
+    setOfflinePendingCount(globalOfflineQueue.getPendingCount());
     setAuditBlocks(globalAuditTrail.getBlocks());
     setIsChainValid(globalAuditTrail.verifyChain().isValid);
     showToast(`File synchronisée : ${res.syncedCount} action(s) réconciliées dans le registre BAC.`);
   };
 
+  const handleOpenDonate = useCallback(() => handleOpenPledge(), []);
+
   return (
     <div className="min-h-screen bg-[#F4F6F8] text-slate-900 flex font-sans selection:bg-teal-100 selection:text-teal-900">
-      {/* Collapsible & Minimizable Left Sidebar */}
+      {/* Collapsible & Minimizable Left Sidebar (Desktop Sticky + Mobile Drawer) */}
       <DesktopSidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         collapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        onToggleCollapse={handleToggleSidebar}
+        mobileOpen={isMobileSidebarOpen}
+        onCloseMobile={handleCloseMobileSidebar}
         language={language}
-        badgeCounts={{
-          uncoveredNeeds: needs.filter(n => n.coverageStatus !== 'covered').length,
-          inTransitDonations: donations.filter(d => d.status === 'in_transit' || d.status === 'hub_received').length,
-          activeMissions: missions.filter(m => m.status === 'in_route').length,
-          pendingProposals: proposals.filter(p => p.status === 'PENDING').length
-        }}
+        badgeCounts={badgeCounts}
         activeScenario={activeScenario}
-        onOpenCrisisSelector={() => setIsCrisisSelectorOpen(true)}
+        onOpenCrisisSelector={handleOpenCrisisSelector}
       />
 
       {/* Main Content Area with Top Navbar */}
@@ -697,25 +772,22 @@ export default function App() {
           activeTab={activeTab}
           onSelectTab={setActiveTab}
           isOffline={isOffline}
-          onToggleOffline={() => setIsOffline(!isOffline)}
+          onToggleOffline={handleToggleOffline}
+          offlinePendingCount={offlinePendingCount}
           language={language}
-          onToggleLanguage={() => setLanguage(language === 'fr' ? 'ar' : 'fr')}
-          onOpenReportNeed={() => setIsReportModalOpen(true)}
-          onOpenDonate={() => handleOpenPledge()}
+          onToggleLanguage={handleToggleLanguage}
+          onOpenReportNeed={handleOpenReportNeed}
+          onOpenDonate={handleOpenDonate}
           activeScenario={activeScenario}
-          onOpenCrisisSelector={() => setIsCrisisSelectorOpen(true)}
-          badgeCounts={{
-            uncoveredNeeds: needs.filter(n => n.coverageStatus !== 'covered').length,
-            inTransitDonations: donations.filter(d => d.status === 'in_transit' || d.status === 'hub_received').length,
-            activeMissions: missions.filter(m => m.status === 'in_route').length,
-            pendingProposals: proposals.filter(p => p.status === 'PENDING').length
-          }}
+          onOpenCrisisSelector={handleOpenCrisisSelector}
+          badgeCounts={badgeCounts}
           isSidebarCollapsed={isSidebarCollapsed}
-          onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+          onToggleSidebar={handleToggleSidebar}
+          onOpenMobileSidebar={handleOpenMobileSidebar}
         />
 
         {/* Main Content Viewport */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6">
+        <main className="flex-1 px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
         {activeTab === 'dashboard' && (
           <DashboardView
             needs={needs}

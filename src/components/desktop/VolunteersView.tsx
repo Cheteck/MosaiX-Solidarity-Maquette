@@ -171,9 +171,9 @@ export const VolunteersView: React.FC<VolunteersViewProps> = ({ language }) => {
 
       {/* VIEW 1: PROFILES & ROSTER */}
       {activeSubTab === 'profiles' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
           {/* Volunteer List Column (5 cols) */}
-          <div className="lg:col-span-5 space-y-3">
+          <div className="xl:col-span-5 space-y-3">
             {/* Search & Filter */}
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
@@ -245,8 +245,8 @@ export const VolunteersView: React.FC<VolunteersViewProps> = ({ language }) => {
           </div>
 
           {/* Detailed Profile Column (7 cols) */}
-          <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="xl:col-span-7 bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div>
                 <span className="font-mono text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded">
                   {selectedVolunteer.refOpaque}
@@ -255,7 +255,7 @@ export const VolunteersView: React.FC<VolunteersViewProps> = ({ language }) => {
                   {selectedVolunteer.displayNameMasked}
                 </h3>
               </div>
-              <div className="text-right text-xs">
+              <div className="text-left sm:text-right text-xs">
                 <span className="text-slate-400 block text-[10px]">Dernière confirmation :</span>
                 <span className="font-semibold text-slate-700">
                   {new Date(selectedVolunteer.lastConfirmation).toLocaleTimeString()} aujourd’hui
@@ -277,7 +277,7 @@ export const VolunteersView: React.FC<VolunteersViewProps> = ({ language }) => {
                 <FileCheck2 className="w-4 h-4 text-teal-700" />
                 <span>Compétences : Déclarées vs Vérifiées (§2.6)</span>
               </h4>
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1.5">
                   <span className="font-bold text-teal-900 block text-[11px]">
                     Certifiées & Vérifiées (Protection Civile / CRA) :

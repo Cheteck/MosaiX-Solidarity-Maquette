@@ -52,7 +52,7 @@ export const HubsView: React.FC<HubsViewProps> = ({
       </div>
 
       {/* Hub Selection Cards Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {hubs.map(hub => {
           const isSelected = selectedHubId === hub.id;
           return (
@@ -94,9 +94,9 @@ export const HubsView: React.FC<HubsViewProps> = ({
       </div>
 
       {/* Main Hub Detail Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Left Column: Stock Inventory Gauges (7 cols) */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+        <div className="xl:col-span-7 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
               <h3 className="text-base font-bold text-slate-900">{currentHub.name}</h3>
@@ -174,7 +174,7 @@ export const HubsView: React.FC<HubsViewProps> = ({
         </div>
 
         {/* Right Column: In/Out Movement Log (5 cols) */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
+        <div className="xl:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900">Journal des Mouvements Récents</h3>
             <span className="text-xs text-slate-400">Entrées & Départs</span>

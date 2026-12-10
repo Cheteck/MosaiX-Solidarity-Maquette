@@ -68,7 +68,18 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
     }
   };
 
-  const navSections = [
+  interface SidebarNavItem {
+    id: NavTabType;
+    labelFr: string;
+    labelAr: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge: number | null;
+    badgeColor?: string;
+    highlight?: boolean;
+    isAi?: boolean;
+  }
+
+  const navSections: Array<{ titleFr: string; titleAr: string; items: SidebarNavItem[] }> = [
     {
       titleFr: 'Opérations',
       titleAr: 'العمليات',
@@ -192,11 +203,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
 
       {/* Sidebar element */}
       <aside 
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-slate-900 text-slate-200 border-r border-slate-800 select-none shadow-2xl lg:shadow-none lg:static transition-[width,transform] duration-200 ease-out will-change-[width,transform] ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-slate-900 text-slate-200 border-r border-slate-800 select-none shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen shrink-0 transition-[width,transform] duration-200 ease-out will-change-[width,transform] ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${
-          collapsed ? 'lg:w-16 w-64' : 'w-64'
+          collapsed ? 'lg:w-16 w-64 max-w-[85vw]' : 'w-64 max-w-[85vw]'
         }`}
+        aria-label="Navigation principale"
       >
         {/* Brand Header */}
         <div className="h-16 flex items-center justify-between px-3.5 border-b border-slate-800/80 bg-slate-950/40 shrink-0">
@@ -355,7 +367,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
         {/* Footer System Status Badge */}
         <div className="p-3 border-t border-slate-800 bg-slate-950/40 shrink-0">
           {(!collapsed || mobileOpen) ? (
-            <div className="p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/60 text-[11px] text-slate-300 space-y-1">
+            <div className="p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/60 text-[11px] text-slate-300 space-y-1.5">
               <div className="flex items-center justify-between font-semibold text-slate-200">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
@@ -366,9 +378,13 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
               <p className="text-[10px] text-slate-400 leading-tight">
                 Anti-surallocation §2.3 & audit Merkle
               </p>
+              <div className="hidden lg:flex items-center justify-between pt-1 border-t border-slate-700/50 text-[10px] text-slate-400">
+                <span>Réduire menu</span>
+                <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-[9px] text-slate-300">Ctrl+B</kbd>
+              </div>
             </div>
           ) : (
-            <div className="flex justify-center" title="Garanties BAC v1.2 actives">
+            <div className="flex justify-center" title="Garanties BAC v1.2 actives (Ctrl+B pour déplier)">
               <ShieldCheck className="w-4 h-4 text-teal-400" />
             </div>
           )}

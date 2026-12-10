@@ -65,7 +65,7 @@ describe('Solidarity BAC Invariants (@apps/solidarity responsibilities.md)', () 
       const report1: NeedReport = {
         id: 'rep-1',
         source: 'CITIZEN_SMS',
-        trust: 0.8,
+        trust: 4,
         observedAt: new Date().toISOString(),
         location: 'Village A',
         category: 'FOOD',
@@ -91,12 +91,13 @@ describe('Solidarity BAC Invariants (@apps/solidarity responsibilities.md)', () 
         id: 'stk-1',
         hubId: 'hub-algiers',
         category: 'WATER',
+        itemName: 'Eau potable',
         unit: 'L',
         physical: 1000,
         reserved: 800,
         available: 200,
         unusable: 0,
-        lastInventoryAt: new Date().toISOString()
+        lastMovedAt: new Date().toISOString()
       };
 
       // Essayer d'allouer 300L alors que seulement 200L sont disponibles
@@ -116,12 +117,13 @@ describe('Solidarity BAC Invariants (@apps/solidarity responsibilities.md)', () 
         id: 'stk-2',
         hubId: 'hub-algiers',
         category: 'MEDICAL',
+        itemName: 'Kits médicaux',
         unit: 'KITS',
         physical: 50,
         reserved: 10,
         available: 40,
         unusable: 0,
-        lastInventoryAt: new Date().toISOString()
+        lastMovedAt: new Date().toISOString()
       };
 
       const key = 'IDEMP-KEY-TEST-001';
@@ -148,6 +150,7 @@ describe('Solidarity BAC Invariants (@apps/solidarity responsibilities.md)', () 
       const volunteerBusy: VolunteerProfile = {
         id: 'vol-1',
         refOpaque: 'VOL-OPAQUE-1',
+        displayNameMasked: 'Karim B.',
         skillsDeclared: ['SECOURISME_AVANCE'],
         skillsVerified: ['SECOURISME_AVANCE'],
         availability: 'UNAVAILABLE',
@@ -156,7 +159,7 @@ describe('Solidarity BAC Invariants (@apps/solidarity responsibilities.md)', () 
         restrictionsOperationnelles: [],
         currentActiveMissionsCount: 0,
         maxMissionsPerWeek: 5,
-        hasCompletedSafetyBriefing: true
+        briefedCrisisTypes: ['wildfire']
       };
 
       const result = matchVolunteerForMission(volunteerBusy, mockMission);
